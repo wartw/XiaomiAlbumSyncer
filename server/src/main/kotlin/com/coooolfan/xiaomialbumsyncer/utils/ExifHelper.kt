@@ -59,7 +59,9 @@ fun rewriteVideoExifTime(asset: Asset, path: Path, config: ExifRewriteConfig) {
 }
 
 fun runExifTool(binPath: Path, args: List<String>, failedConditionIsSuccess: Boolean = false): String {
-    val command = listOf(binPath.toString()) + args
+    // 开启大文件支持，避免超过 4GB 或包含大 atom 的视频因
+    // "End of processing at large atom (LargeFileSupport not enabled)" 处理失败。
+    val command = listOf(binPath.toString(), "-api", "LargeFileSupport=1") + args
 
     val process = ProcessBuilder(command)
         .redirectErrorStream(true)
