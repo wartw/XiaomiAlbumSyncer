@@ -2,6 +2,7 @@ import type {Executor} from './';
 import {
     AlbumsController,
     AssetController,
+    CloudCleanupController,
     CrontabController,
     ICloudController,
     McpTokenController,
@@ -17,6 +18,8 @@ export class Api {
     readonly albumsController: AlbumsController
 
     readonly assetController: AssetController
+
+    readonly cloudCleanupController: CloudCleanupController
 
     readonly crontabController: CrontabController
 
@@ -37,6 +40,7 @@ export class Api {
     constructor(executor: Executor) {
         this.albumsController = new AlbumsController(executor);
         this.assetController = new AssetController(executor);
+        this.cloudCleanupController = new CloudCleanupController(executor);
         this.crontabController = new CrontabController(executor);
         this.icloudController = new ICloudController(executor);
         this.mcpTokenController = new McpTokenController(executor);

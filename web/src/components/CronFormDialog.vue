@@ -561,6 +561,29 @@ watch(
                     {{ t('cronform.advanced.checkSha1Hint') }}
                   </div>
                 </div>
+
+                <div v-if="!isICloud" class="space-y-1">
+                  <div
+                    class="flex items-center gap-2 text-[13px] text-slate-600 dark:text-slate-300"
+                  >
+                    <ToggleSwitch v-model="form.config.deleteCloudAfterDownload" />
+                    <span>{{ t('cronform.advanced.deleteCloudAfterDownload') }}</span>
+                  </div>
+                  <div class="text-[13px] text-slate-500 dark:text-slate-400">
+                    {{ t('cronform.advanced.deleteCloudAfterDownloadHint') }}
+                  </div>
+                  <div v-if="form.config.deleteCloudAfterDownload" class="space-y-1 pl-6">
+                    <div
+                      class="flex items-center gap-2 text-[13px] text-slate-600 dark:text-slate-300"
+                    >
+                      <ToggleSwitch v-model="form.config.deleteCloudPermanent" />
+                      <span>{{ t('cronform.advanced.deleteCloudPermanent') }}</span>
+                    </div>
+                    <div class="text-[13px] text-amber-600 dark:text-amber-500">
+                      {{ t('cronform.advanced.deleteCloudPermanentHint') }}
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div v-if="form.config.rewriteExifTime" class="space-y-2 mt-3">

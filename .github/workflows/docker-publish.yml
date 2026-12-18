@@ -1,0 +1,83 @@
+name: XAS Docker Publish
+run-name: XAS Docker Publish ${{ inputs.version || github.ref_name }}
+
+# 自动发布 Docker 镜像到 GHCR：
+# - 推送版本 tag（v*）时自动触发
+# - 也保留手动触发（workflow_dispatch）
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号，例如 0.16.0（可带或不带前导 v）"
+        required: true
+        type: string
+      latest:
+        description: "推送 latest 标签"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-publish-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: 解析版本
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      publish_latest: ${{ steps.meta.outputs.publish_latest }}
+    steps:
+      - name: 计算版本与标签策略
+        id: meta
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_LATEST: ${{ inputs.latest }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            VERSION="${INPUT_VERSION#v}"
+            LATEST="${INPUT_LATEST}"
+          else
+            VERSION="${REF_NAME#v}"
+            LATEST=true
+          fi
+          # 带 - 后缀（如 0.16.0-rc.1）视为预发布：不推 latest
+          PRERELEASE=false
+          case "$VERSION" in
+            *-*) PRERELEASE=true; LATEST=false ;;
+          esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "publish_latest=$LATEST" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Docker Publish"
+            echo "- Version: \`$VERSION\`"
+            echo "- Prerelease: \`$PRERELEASE\`"
+            echo "- Push latest: \`$LATEST\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build-and-publish:
+    name: 构建并推送镜像
+    needs: resolve
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      version: ${{ needs.resolve.outputs.version }}
+      prerelease: ${{ needs.resolve.outputs.prerelease }}
+      publish_docker: 'true'
+      publish_latest: ${{ needs.resolve.outputs.publish_latest }}
+    secrets: inherit

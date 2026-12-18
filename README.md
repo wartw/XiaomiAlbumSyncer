@@ -17,6 +17,7 @@
 - [x] ☁️ 多云服务商支持：**小米云服务**（相册 + 录音）与 **Apple iCloud**（照片）
 - [x] 📸 下载指定相册中的所有资产
 - [x] ⏭️ 自动跳过已下载的资产
+- [x] 🧹 下载后删除云端副本：本地已存在且 SHA-1 与云端一致时，删除小米云端的图片/视频（默认移入回收站，可恢复）。支持定时任务自动执行与相册面板手动触发
 - [x] 🎵 支持下载录音（小米云服务）
 - [x] 🔄 自动刷新凭据（小米 passToken / iCloud 会话）
 - [x] ⏰ 支持定时任务
@@ -88,7 +89,7 @@
       --name xiaomi-album-syncer \
       -v ~/xiaomi-album-syncer/download:/app/download \
       -v ~/xiaomi-album-syncer/db:/app/db \
-      coolfan1024/xiaomi-album-syncer:latest
+      ghcr.io/wartw/xiaomialbumsyncer:latest
     ```
     
     或者使用 Native 版本：
@@ -100,7 +101,7 @@
       --name xiaomi-album-syncer \
       -v ~/xiaomi-album-syncer/download:/app/download \
       -v ~/xiaomi-album-syncer/db:/app/db \
-      coolfan1024/xiaomi-album-syncer:latest-native
+      ghcr.io/wartw/xiaomialbumsyncer:latest-native
     ```
     
 2. 访问 Web UI
@@ -215,7 +216,7 @@ docker run \
   -v ~/xiaomi-album-syncer/download:/app/download \
   -v ~/xiaomi-album-syncer/db:/app/db \
   -v ./old.db:/app/old.db \
-  coolfan1024/xiaomi-album-syncer:latest
+  ghcr.io/wartw/xiaomialbumsyncer:latest
 ```
 
 观察此 docker 命令，不难发现主要区别在于多了一个 `-v ./old.db:/app/old.db` 的挂载。`./old.db` 是你 v2 版本的数据库文件路径。
@@ -238,7 +239,7 @@ docker run \
   -p 8232:8080 \
   -v ~/xiaomi-album-syncer/download:/app/download \
   -v ~/xiaomi-album-syncer/db:/app/db \
-  coolfan1024/xiaomi-album-syncer:latest
+  ghcr.io/wartw/xiaomialbumsyncer:latest
 ```
 
 容器本身不存储任何状态和数据，删除重启容器不影响任何数据。

@@ -42,4 +42,11 @@ data class CrontabConfig(
     val downloadAudios: Boolean = true,
 
     val notify: Boolean = true,
+
+    // 下载完成后，删除本地已存在（且 SHA-1 一致）的云端副本。默认关闭。
+    // 仅支持小米云账号的图片/视频；录音不受影响。
+    val deleteCloudAfterDownload: Boolean = false,
+
+    // 删除云端时是否彻底删除。false（默认）移入云相册回收站，30 天内可恢复。
+    val deleteCloudPermanent: Boolean = false,
 )

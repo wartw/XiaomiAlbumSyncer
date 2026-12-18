@@ -32,6 +32,7 @@ class CrontabPipeline(
     private val media: com.coooolfan.xiaomialbumsyncer.service.CloudMediaService,
     private val crontabService: CrontabService,
     private val notifyService: NotifyService,
+    private val cloudCleanupService: com.coooolfan.xiaomialbumsyncer.service.CloudCleanupService,
 ) {
 
     private val log = LoggerFactory.getLogger(CrontabPipeline::class.java)
@@ -131,6 +132,25 @@ class CrontabPipeline(
         }.collect()
 
         crontabService.finishCrontabHistory(crontabHistory)
+
+        // 下载流程结束后，按配置删除本地已存在（且 SHA-1 一致）的云端副本。
+        // 仅支持小米云；删除前逐个校验 SHA-1，默认移入回收站。失败不影响任务整体结果。
+        if (crontab.config.deleteCloudAfterDownload && !media.isICloud(crontab.accountId)) {
+            try {
+                var totalDeleted = 0
+                crontab.albumIds.forEach { albumId ->
+                    val result = cloudCleanupService.cleanup(
+                        crontab.accountId,
+                        albumId,
+                        crontab.config.deleteCloudPermanent
+                    )
+                    totalDeleted += result.deleted
+                }
+                log.info("Crontab {} 云端清理完成，共删除 {} 个云端资产", crontab.id, totalDeleted)
+            } catch (e: Exception) {
+                log.error("Crontab {} 云端清理阶段发生异常，已跳过", crontab.id, e)
+            }
+        }
 
         // 异步发送通知
         if (crontab.config.notify)

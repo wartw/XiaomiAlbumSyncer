@@ -283,6 +283,20 @@ const messages: typeof zh = {
       refreshList: 'Refresh list',
       more: 'More',
     },
+    cleanup: {
+      menu: 'Clean up downloaded from cloud',
+      previewing: 'Counting assets that can be cleaned up…',
+      previewFailed: 'Count failed',
+      nothing: 'No cloud assets to clean up',
+      confirmTitle: 'Delete cloud copies',
+      confirmMessage:
+        'Account "{account}" has {n} assets already present locally. Their SHA-1 will be re-verified and matching assets will have their cloud copies deleted (moved to Recycle Bin, recoverable within 30 days). Continue?',
+      confirmAccept: 'Delete cloud copies',
+      running: 'Deleting cloud copies…',
+      done: 'Cloud cleanup finished',
+      doneDetail: 'Deleted {deleted}, failed {failed}, skipped {skipped}',
+      failed: 'Cloud cleanup failed',
+    },
     card: {
       unnamed: 'Unnamed album',
       assetCount: 'No items | {n} item | {n} items',
@@ -433,6 +447,12 @@ const messages: typeof zh = {
       exifTimeZone: 'EXIF time zone',
       exifTimeZoneHint:
         'Time zone used when writing EXIF; only applies when "Fill EXIF time" is enabled.',
+      deleteCloudAfterDownload: 'Delete cloud copy after download',
+      deleteCloudAfterDownloadHint:
+        'After each download run, delete the cloud copy of assets that already exist locally and whose SHA-1 matches the cloud. Xiaomi Cloud photos/videos only; recordings are not affected.',
+      deleteCloudPermanent: 'Delete permanently (skip Recycle Bin)',
+      deleteCloudPermanentHint:
+        'Off by default: deleted assets go to the cloud album Recycle Bin and can be restored within 30 days at i.mi.com. When on, assets are deleted permanently and cannot be recovered — use with caution.',
     },
     concurrency: {
       title: 'Concurrency & performance',

@@ -279,6 +279,20 @@ export default {
       refreshList: '刷新列表',
       more: '更多',
     },
+    cleanup: {
+      menu: '清理云端已下载',
+      previewing: '正在统计可清理数量…',
+      previewFailed: '统计失败',
+      nothing: '没有可清理的云端资产',
+      confirmTitle: '删除云端副本',
+      confirmMessage:
+        '账号「{account}」有 {n} 个资产在本地已存在。将对这些资产重新校验 SHA-1，一致的删除其云端副本（移入回收站，30 天内可恢复）。确定继续？',
+      confirmAccept: '删除云端副本',
+      running: '正在删除云端副本…',
+      done: '云端清理完成',
+      doneDetail: '已删除 {deleted} 个，失败 {failed} 个，跳过 {skipped} 个',
+      failed: '云端清理失败',
+    },
     card: {
       unnamed: '未命名相册',
       assetCount: '{n} 个项目',
@@ -423,6 +437,12 @@ export default {
         '比对文件下载后的校验值，校验失败会终止对应资产后续处理，并在下一轮任务中重新处理',
       exifTimeZone: 'EXIF 时区',
       exifTimeZoneHint: '用于写入 EXIF 的时区；仅在开启“填充 EXIF 时间”后生效。',
+      deleteCloudAfterDownload: '下载后删除云端副本',
+      deleteCloudAfterDownloadHint:
+        '每轮下载完成后，对本地已存在且 SHA-1 与云端一致的资产，删除其云端副本。仅支持小米云的图片/视频，录音不受影响。',
+      deleteCloudPermanent: '彻底删除（不进回收站）',
+      deleteCloudPermanentHint:
+        '默认关闭：删除的资产进入云相册回收站，30 天内可在 i.mi.com 恢复。开启后将彻底删除，不可恢复，请谨慎使用。',
     },
     concurrency: {
       title: '并发与性能',

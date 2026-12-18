@@ -28,7 +28,7 @@ fun rewriteImageExifTime(asset: Asset, path: Path, config: ExifRewriteConfig) {
     val rewriteTagValue: String =
         asset.dateTaken.formatExif(zoneOffset)
     val rewriteArgs =
-        listOf(
+        EXIFTOOL_LARGE_FILE_ARGS + listOf(
             "-if",
             IMAGE_TIME_MISSING_CONDITION,
             "-$IMAGE_DATA_TAG=$rewriteTagValue",
@@ -42,7 +42,9 @@ fun rewriteImageExifTime(asset: Asset, path: Path, config: ExifRewriteConfig) {
 
 fun rewriteVideoExifTime(asset: Asset, path: Path, config: ExifRewriteConfig) {
     val videoExistTagJson =
-        Solon.context().objectMapper.readTree(runExifTool(config.exifToolPath, listOf("-j", "-G", path.toString())))[0]
+        Solon.context().objectMapper.readTree(
+            runExifTool(config.exifToolPath, EXIFTOOL_LARGE_FILE_ARGS + listOf("-j", "-G", path.toString()))
+        )[0]
     val needRewriteTags = VIDEO_DATA_TAG.filter {
         val tagValue = videoExistTagJson.get(it)?.asText()
         tagValue == null || tagValue.startsWith("0000:00:00 00:00:00")
@@ -53,7 +55,7 @@ fun rewriteVideoExifTime(asset: Asset, path: Path, config: ExifRewriteConfig) {
     //  格式为 YYYY:MM:DD HH:MM:SS 的字符串(UTC时间)
     val tagValue: String = asset.dateTaken.formatExif()
     val rewriteArgs =
-        needRewriteTags.map { "-$it=$tagValue" } + listOf("-overwrite_original", path.toString())
+        EXIFTOOL_LARGE_FILE_ARGS + needRewriteTags.map { "-$it=$tagValue" } + listOf("-overwrite_original", path.toString())
 
     runExifTool(config.exifToolPath, rewriteArgs)
 }
@@ -103,6 +105,10 @@ data class ExifRewriteConfig(
     val exifToolPath: Path,
     val timeZone: TimeZone
 )
+
+// 大文件支持：传给 exiftool 的全局参数，避免超过 4GB 或包含大 atom 的视频因
+// "End of processing at large atom (LargeFileSupport not enabled)" 处理失败。
+val EXIFTOOL_LARGE_FILE_ARGS: List<String> = listOf("-api", "LargeFileSupport=1")
 
 const val IMAGE_DATA_TAG: String = "EXIF:DateTimeOriginal"
 

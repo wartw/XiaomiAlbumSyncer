@@ -1,6 +1,9 @@
 export type {AuthenticatorAssertionResponse} from './AuthenticatorAssertionResponse';
 export type {AuthenticatorAttestationResponse} from './AuthenticatorAttestationResponse';
 export type {AuthenticatorSelection} from './AuthenticatorSelection';
+export type {CloudCleanupInput} from './CloudCleanupInput';
+export type {CloudCleanupPreview} from './CloudCleanupPreview';
+export type {CloudCleanupResult} from './CloudCleanupResult';
 export type {CredentialDescriptor} from './CredentialDescriptor';
 export type {CrontabConfig} from './CrontabConfig';
 export type {CrontabCreateInput} from './CrontabCreateInput';

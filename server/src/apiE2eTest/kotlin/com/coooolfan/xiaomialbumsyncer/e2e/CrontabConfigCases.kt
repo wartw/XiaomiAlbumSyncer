@@ -24,6 +24,8 @@ object CrontabConfigCases {
         "fileTimeWorkers" to 2,
         "downloadAudios" to true,
         "notify" to true,
+        "deleteCloudAfterDownload" to false,
+        "deleteCloudPermanent" to false,
         "rewriteExifTimeZone" to null,
     )
 
@@ -38,6 +40,10 @@ object CrontabConfigCases {
         Dimension("verifiers", listOf(Omit, 5)),
         Dimension("exifProcessors", listOf(Omit, 6)),
         Dimension("fileTimeWorkers", listOf(Omit, 7)),
+        // 仅默认态：纳入字段形状与序列化校验，但不参与笛卡尔积放大组合总数
+        // （逐组合启动回归会遍历全部组合，新增多态维度会成倍拉长 CI）。
+        Dimension("deleteCloudAfterDownload", listOf(Omit)),
+        Dimension("deleteCloudPermanent", listOf(Omit)),
         Dimension("downloadImages", listOf(false, true)),
         Dimension("downloadVideos", listOf(false, true)),
         Dimension("rewriteExifTime", listOf(false, true)),
@@ -50,12 +56,14 @@ object CrontabConfigCases {
     val optionalFieldNames: Set<String> = setOf(
         "skipExistingFile", "rewriteFileSystemTime", "checkSha1", "downloadAudios", "notify",
         "fetchFromDbSize", "downloaders", "verifiers", "exifProcessors", "fileTimeWorkers",
+        "deleteCloudAfterDownload", "deleteCloudPermanent",
     )
     val nullableFieldNames: Set<String> = setOf("rewriteExifTimeZone")
     val stringFields: Set<String> = setOf("expression", "timeZone", "targetPath", "rewriteExifTimeZone")
     val booleanFields: Set<String> = setOf(
         "downloadImages", "downloadVideos", "rewriteExifTime",
         "skipExistingFile", "rewriteFileSystemTime", "checkSha1", "downloadAudios", "notify",
+        "deleteCloudAfterDownload", "deleteCloudPermanent",
     )
     val intFields: Set<String> = setOf(
         "fetchFromDbSize", "downloaders", "verifiers", "exifProcessors", "fileTimeWorkers",
