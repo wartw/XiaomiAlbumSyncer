@@ -1767,6 +1767,20 @@
       "type": "com.coooolfan.xiaomialbumsyncer.controller.AssetController$Companion"
     },
     {
+      "type": "com.coooolfan.xiaomialbumsyncer.controller.CloudCleanupController",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.coooolfan.xiaomialbumsyncer.service.CloudCleanupService"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.controller.CloudCleanupInput"
+    },
+    {
       "type": "com.coooolfan.xiaomialbumsyncer.controller.CrontabController",
       "allDeclaredFields": true,
       "methods": [
@@ -6252,6 +6266,21 @@
             "com.coooolfan.xiaomialbumsyncer.pipeline.stages.FileTimeStage",
             "com.coooolfan.xiaomialbumsyncer.service.SystemConfigService",
             "com.coooolfan.xiaomialbumsyncer.service.AssetService",
+            "com.coooolfan.xiaomialbumsyncer.service.CloudMediaService",
+            "com.coooolfan.xiaomialbumsyncer.service.CrontabService",
+            "com.coooolfan.xiaomialbumsyncer.service.NotifyService",
+            "com.coooolfan.xiaomialbumsyncer.service.CloudCleanupService"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.coooolfan.xiaomialbumsyncer.pipeline.stages.DownloadStage",
+            "com.coooolfan.xiaomialbumsyncer.pipeline.stages.VerificationStage",
+            "com.coooolfan.xiaomialbumsyncer.pipeline.stages.ExifProcessingStage",
+            "com.coooolfan.xiaomialbumsyncer.pipeline.stages.FileTimeStage",
+            "com.coooolfan.xiaomialbumsyncer.service.SystemConfigService",
+            "com.coooolfan.xiaomialbumsyncer.service.AssetService",
             "com.coooolfan.xiaomialbumsyncer.service.CrontabService"
           ]
         },
@@ -6910,6 +6939,25 @@
         {
           "name": "getUserVerification",
           "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.service.CloudCleanupPreview"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.service.CloudCleanupResult"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.service.CloudCleanupService",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.babyfish.jimmer.sql.kt.KSqlClient",
+            "com.coooolfan.xiaomialbumsyncer.xiaomicloud.XiaoMiApi",
+            "com.coooolfan.xiaomialbumsyncer.service.CloudMediaService"
+          ]
         }
       ]
     },
@@ -7760,6 +7808,9 @@
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.utils.PercentOfKt"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.utils.Sha1HelperKt"
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.utils.SingleStagePatch",
