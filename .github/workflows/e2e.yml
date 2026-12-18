@@ -10,9 +10,35 @@ on:
 permissions:
   contents: read
 
+# 新的提交到来时取消同一分支/PR 上仍在跑的旧 E2E，避免 30 分钟的任务叠跑浪费
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  changes:
+    name: 变更检测
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v5
+      - name: 过滤后端相关变更
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            backend:
+              - 'server/**'
+              - 'mocks/**'
+              - '.github/workflows/e2e.yml'
+
   mock-contract:
     name: Mocks Contract
+    needs: changes
+    # PR 仅在后端/mock 变更时跑；push main 与手动触发总是跑
+    if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码
@@ -32,7 +58,13 @@ jobs:
 
   jvm-api-e2e:
     name: JVM API E2E
+    needs: changes
+    # PR 仅在后端变更时跑；push main 与手动触发总是跑
+    if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-latest
+    env:
+      # PR 上对 186624 组合启动回归做均匀抽样以加速；push main / 手动触发走全量
+      COMBINATION_SAMPLE: ${{ github.event_name == 'pull_request' && '-Pxiaomi.e2e.combinationSampleSize=512' || '' }}
     steps:
       - name: 检出代码
         uses: actions/checkout@v5
@@ -52,14 +84,23 @@ jobs:
 
       - name: 执行单元测试
         working-directory: server
-        run: ./gradlew clean test --no-daemon
+        run: ./gradlew test --no-daemon
 
       - name: 执行 JVM API E2E
         working-directory: server
-        run: ./gradlew apiE2eJvm --no-daemon
+        run: ./gradlew apiE2eJvm ${{ env.COMBINATION_SAMPLE }} --no-daemon
 
   native-api-e2e:
     name: Native API E2E
+    needs: changes
+    # 原生编译与 metadata 校验较慢：仅在 push main、手动触发，或给 PR 打上 "full-ci" 标签时运行。
+    # 日常 PR 不跑原生，以 JVM E2E 作为快速门禁；原生在合并到 main 时把关。
+    if: >-
+      ${{ github.event_name == 'push' ||
+          github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'pull_request' &&
+           needs.changes.outputs.backend == 'true' &&
+           contains(github.event.pull_request.labels.*.name, 'full-ci')) }}
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码

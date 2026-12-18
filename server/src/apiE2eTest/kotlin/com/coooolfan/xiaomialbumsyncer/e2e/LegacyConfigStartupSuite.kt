@@ -61,11 +61,14 @@ class LegacyConfigStartupSuite {
     @Test
     fun startsWithEveryCrontabConfigCombination(@TempDir root: Path) {
         val target = System.getProperty("xiaomi.e2e.target", "jvm")
-        val total = CrontabConfigCases.total
+        // 默认全量；设置 -Dxiaomi.e2e.combinationSampleSize=N 时取均匀抽样子集（含首尾边界），用于 PR 快速回归。
+        val selectedCases = selectCombinationCases()
+        val total = selectedCases.size
+        val sampled = total != CrontabConfigCases.total
         val batchCount = (total + COMBINATION_BATCH_SIZE - 1) / COMBINATION_BATCH_SIZE
         val reportDir = Path.of("build/reports/legacy-config-startup/$target-combinations")
         Files.createDirectories(reportDir)
-        println("全量组合启动回归 target=$target total=$total batches=$batchCount")
+        println("组合启动回归 target=$target total=$total${if (sampled) "(抽样，全量 ${CrontabConfigCases.total})" else "(全量)"} batches=$batchCount")
 
         var totalPersisted = 0
         var totalVerified = 0
@@ -73,7 +76,7 @@ class LegacyConfigStartupSuite {
         writeSummary(reportDir, target, total, totalPersisted, totalVerified, completedBatches, batchCount)
 
         MockXiaomiApiServer.start().use { mock ->
-            CrontabConfigCases.cases.chunked(COMBINATION_BATCH_SIZE).forEach { batch ->
+            selectedCases.chunked(COMBINATION_BATCH_SIZE).forEach { batch ->
                 val batchDir = root.resolve("batch-%03d".format(completedBatches))
                 val batchLog = reportDir.resolve("batch-%03d.log".format(completedBatches))
                 runCombinationBatch(batch, batchDir, batchLog, mock, target)
@@ -359,6 +362,24 @@ class LegacyConfigStartupSuite {
                 ?: error("fixture 不存在: $resource"),
             StandardCharsets.UTF_8,
         ).trimEnd('\n')
+
+    // 返回要回归的组合用例：默认全量；当 -Dxiaomi.e2e.combinationSampleSize=N 且 1<=N<total 时，
+    // 取 N 个均匀分布的组合（强制包含 index 0 与 total-1 两个边界组合），用于 PR 快速回归。
+    private fun selectCombinationCases(): List<CrontabConfigCases.Case> {
+        val full = CrontabConfigCases.total
+        val sampleSize = System.getProperty("xiaomi.e2e.combinationSampleSize")?.toIntOrNull()
+        if (sampleSize == null || sampleSize <= 0 || sampleSize >= full) {
+            return CrontabConfigCases.cases.toList()
+        }
+        val indices = linkedSetOf(0, full - 1)
+        if (sampleSize > 2) {
+            val step = (full - 1).toDouble() / (sampleSize - 1)
+            for (i in 0 until sampleSize) {
+                indices.add((i * step).toInt().coerceIn(0, full - 1))
+            }
+        }
+        return indices.sorted().map { CrontabConfigCases.decode(it) }
+    }
 
     companion object {
         private const val COMBINATION_BATCH_SIZE = 4096

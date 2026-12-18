@@ -188,6 +188,9 @@ fun Test.configureApiE2e(target: String, memoryBenchmark: Boolean = false) {
     systemProperty("xiaomi.e2e.target", target)
     systemProperty("xiaomi.e2e.mockExecutable", xasMockExecutable.get().asFile.absolutePath)
     systemProperty("xiaomi.e2e.mockScenario", xasMockScenario.asFile.absolutePath)
+    // 组合启动回归的抽样规模：默认全量，CI 在 PR 上传 -Pxiaomi.e2e.combinationSampleSize=N 做快速回归。
+    providers.gradleProperty("xiaomi.e2e.combinationSampleSize").orNull
+        ?.let { systemProperty("xiaomi.e2e.combinationSampleSize", it) }
 }
 
 val apiE2eJvm by tasks.registering(Test::class) {
