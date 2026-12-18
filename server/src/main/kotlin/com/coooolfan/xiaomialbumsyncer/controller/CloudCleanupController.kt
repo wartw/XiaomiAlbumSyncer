@@ -35,7 +35,7 @@ class CloudCleanupController(private val service: CloudCleanupService) {
      */
     @Api
     @Mapping("/{accountId}/preview", method = [MethodType.GET])
-    fun preview(@Path accountId: Long, @Param albumId: Long?): CloudCleanupPreview {
+    fun preview(@Path accountId: Long, @Param(required = false) albumId: Long?): CloudCleanupPreview {
         return service.preview(accountId, albumId)
     }
 
