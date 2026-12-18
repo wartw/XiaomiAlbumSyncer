@@ -1,5 +1,6 @@
 export {AlbumsController} from './AlbumsController';
 export {AssetController} from './AssetController';
+export {CloudCleanupController} from './CloudCleanupController';
 export {CrontabController} from './CrontabController';
 export {ICloudController} from './ICloudController';
 export {McpTokenController} from './McpTokenController';

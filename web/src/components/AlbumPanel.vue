@@ -6,6 +6,8 @@ import Menu from 'primevue/menu'
 import ProviderTag from '@/components/ProviderTag.vue'
 import AlbumCard from '@/components/AlbumCard.vue'
 import { useToast } from 'primevue/usetoast'
+import { useConfirm } from 'primevue/useconfirm'
+import { api } from '@/ApiInstance'
 import { ref } from 'vue'
 import type { AlbumDto } from '@/__generated/model/dto/AlbumDto'
 import type { ProviderAccountDto } from '@/__generated/model/dto/ProviderAccountDto'
@@ -18,6 +20,7 @@ type ProviderAccount = ProviderAccountDto['ProviderAccountController/DEFAULT_PRO
 
 const { t } = useI18n()
 const toast = useToast()
+const confirm = useConfirm()
 const albumsStore = useAlbumsStore()
 const accountsStore = useAccountsStore()
 
@@ -51,18 +54,87 @@ const groupedAlbums = computed(() => {
   return groups
 })
 
-const groupMenuItems = computed(() => [
-  {
-    label: t('album.panel.updateAccountAlbums'),
-    icon: 'pi pi-cloud-download',
-  },
-])
+function getGroupMenuItems(account: ProviderAccount) {
+  const items = [
+    {
+      label: t('album.panel.updateAccountAlbums'),
+      icon: 'pi pi-cloud-download',
+      command: () => fetchLatestAlbums(account.id),
+    },
+  ]
+  // 云端清理目前仅支持小米云账号
+  if (account.provider !== 'ICLOUD') {
+    items.push({
+      label: t('album.cleanup.menu'),
+      icon: 'pi pi-trash',
+      command: () => cleanupCloud(account),
+    })
+  }
+  return items
+}
 
-function getGroupMenuItems(accountId: number) {
-  return groupMenuItems.value.map((item) => ({
-    ...item,
-    command: () => fetchLatestAlbums(accountId),
-  }))
+async function cleanupCloud(account: ProviderAccount) {
+  let preview
+  try {
+    toast.add({ severity: 'info', summary: t('album.cleanup.previewing'), life: 3000 })
+    preview = await api.cloudCleanupController.preview({ accountId: account.id })
+  } catch (err) {
+    console.error('预览云端清理失败', err)
+    toast.add({
+      severity: 'error',
+      summary: t('album.cleanup.previewFailed'),
+      detail: (err as Error)?.message,
+      life: 8000,
+    })
+    return
+  }
+
+  if (preview.localPresent === 0) {
+    toast.add({ severity: 'info', summary: t('album.cleanup.nothing'), life: 4000 })
+    return
+  }
+
+  confirm.require({
+    header: t('album.cleanup.confirmTitle'),
+    message: t('album.cleanup.confirmMessage', {
+      account: account.nickname,
+      n: preview.localPresent,
+    }),
+    icon: 'pi pi-exclamation-triangle',
+    rejectLabel: t('common.action.cancel'),
+    acceptLabel: t('album.cleanup.confirmAccept'),
+    rejectProps: { severity: 'secondary', text: true },
+    acceptProps: { severity: 'danger' },
+    accept: () => runCleanup(account),
+  })
+}
+
+async function runCleanup(account: ProviderAccount) {
+  try {
+    toast.add({ severity: 'info', summary: t('album.cleanup.running'), life: 3000 })
+    const r = await api.cloudCleanupController.execute({
+      accountId: account.id,
+      body: { permanent: false },
+    })
+    toast.add({
+      severity: 'success',
+      summary: t('album.cleanup.done'),
+      detail: t('album.cleanup.doneDetail', {
+        deleted: r.deleted,
+        failed: r.failed,
+        skipped: r.skipped,
+      }),
+      life: 8000,
+    })
+  } catch (err) {
+    console.error('云端清理失败', err)
+    toast.add({
+      severity: 'error',
+      summary: t('album.cleanup.failed'),
+      detail: (err as Error)?.message,
+      life: 10000,
+    })
+  }
 }
 
 async function fetchData() {
@@ -182,7 +254,7 @@ onMounted(() => {
               />
               <Menu
                 :ref="(el) => (groupMenus[gi] = el as MenuInstance | null)"
-                :model="getGroupMenuItems(group.account.id)"
+                :model="getGroupMenuItems(group.account)"
                 popup
               />
             </template>

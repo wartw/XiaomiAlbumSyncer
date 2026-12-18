@@ -64,6 +64,8 @@ export function createDefaultCronConfig(defaultTz: string): CrontabConfig {
     exifProcessors: 2,
     fileTimeWorkers: 2,
     notify: true,
+    deleteCloudAfterDownload: false,
+    deleteCloudPermanent: false,
   }
 }
 
@@ -104,6 +106,8 @@ export function mapCrontabToForm(item: Crontab, fallbackTz: string): LocalCronFo
       exifProcessors: item.config.exifProcessors ?? 2,
       fileTimeWorkers: item.config.fileTimeWorkers ?? 2,
       notify: item.config.notify ?? true,
+      deleteCloudAfterDownload: item.config.deleteCloudAfterDownload ?? false,
+      deleteCloudPermanent: item.config.deleteCloudPermanent ?? false,
     },
     albumIds: [...item.albumIds],
   }
