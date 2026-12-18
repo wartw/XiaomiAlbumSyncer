@@ -21,7 +21,7 @@ on:
         type: boolean
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 concurrency:
@@ -72,9 +72,6 @@ jobs:
     name: 构建并推送镜像
     needs: resolve
     uses: ./.github/workflows/build.yml
-    permissions:
-      contents: read
-      packages: write
     with:
       version: ${{ needs.resolve.outputs.version }}
       prerelease: ${{ needs.resolve.outputs.prerelease }}
