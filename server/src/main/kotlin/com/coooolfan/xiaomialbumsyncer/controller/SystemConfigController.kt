@@ -12,6 +12,7 @@ import com.coooolfan.xiaomialbumsyncer.model.dto.SystemConfigUpdate
 import com.coooolfan.xiaomialbumsyncer.service.DebugService
 import com.coooolfan.xiaomialbumsyncer.service.MountPathService
 import com.coooolfan.xiaomialbumsyncer.service.SystemConfigService
+import com.coooolfan.xiaomialbumsyncer.service.VersionCheckService
 import org.babyfish.jimmer.client.FetchBy
 import org.babyfish.jimmer.client.meta.Api
 import org.babyfish.jimmer.sql.kt.fetcher.newFetcher
@@ -38,7 +39,8 @@ import org.noear.solon.core.runtime.NativeDetector.isAotRuntime
 class SystemConfigController(
     private val service: SystemConfigService,
     private val debugService: DebugService,
-    private val mountPathService: MountPathService
+    private val mountPathService: MountPathService,
+    private val versionCheckService: VersionCheckService
 ) {
 
     /**
@@ -282,6 +284,47 @@ class SystemConfigController(
         service.dismissStarNotice()
     }
 
+    /**
+     * 检查是否有新版本可更新
+     *
+     * 查询 GitHub 最新正式发行版并与当前版本比较，返回是否有更新、最新版本号与发行页链接。
+     * noticeDismissed 表示用户已忽略对该最新版本的提示。
+     *
+     * @api GET /api/system-config/version-check
+     * @permission 需要登录认证
+     */
+    @Api
+    @Mapping("/version-check", method = [MethodType.GET])
+    @SaCheckLogin
+    fun checkVersion(): VersionCheckResponse {
+        val result = versionCheckService.check(AppVersion.current())
+        val dismissedVersion = service.getUpdateNoticeDismissedVersion()
+        val noticeDismissed = result.latest.isNotBlank() && result.latest == dismissedVersion
+        return VersionCheckResponse(
+            current = result.current,
+            latest = result.latest,
+            updateAvailable = result.updateAvailable,
+            noticeDismissed = noticeDismissed,
+            releaseUrl = result.releaseUrl,
+            publishedAt = result.publishedAt
+        )
+    }
+
+    /**
+     * 忽略指定版本的更新提示
+     *
+     * 记录已忽略的版本号，之后不再对该版本提示；出现更高版本时会重新提示。
+     *
+     * @api POST /api/system-config/version-notice/dismiss
+     * @permission 需要登录认证
+     */
+    @Api
+    @Mapping("/version-notice/dismiss", method = [MethodType.POST])
+    @SaCheckLogin
+    fun dismissVersionNotice(@Body request: VersionNoticeDismissRequest) {
+        service.dismissUpdateNotice(request.version)
+    }
+
     companion object {
         val NORMAL_SYSTEM_CONFIG = newFetcher(SystemConfig::class).by {
             exifToolPath()
@@ -321,4 +364,27 @@ data class MountPathCheckRequest(
 data class MountPathCheckResponse(
     val mounted: Boolean,
     val inDocker: Boolean
+)
+
+/**
+ * 版本检查响应数据类
+ *
+ * @property current 当前运行版本号
+ * @property latest 最新正式发行版本号（获取失败时为空）
+ * @property updateAvailable 是否有更新可用
+ * @property noticeDismissed 用户是否已忽略对该最新版本的提示
+ * @property releaseUrl 最新发行版页面链接
+ * @property publishedAt 最新发行版发布时间（ISO-8601，可能为空）
+ */
+data class VersionCheckResponse(
+    val current: String,
+    val latest: String,
+    val updateAvailable: Boolean,
+    val noticeDismissed: Boolean,
+    val releaseUrl: String,
+    val publishedAt: String?
+)
+
+data class VersionNoticeDismissRequest(
+    val version: String
 )
