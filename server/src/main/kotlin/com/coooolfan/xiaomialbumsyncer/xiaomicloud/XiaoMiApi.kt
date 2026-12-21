@@ -244,51 +244,71 @@ open class XiaoMiApi(private val tokenManager: TokenManager) {
     /**
      * 删除小米云相册中的单个图片/视频资产（移入云相册回收站）。
      *
-     * 走 i.mi.com Web 侧接口 `POST gallery/info/delete`（与 serviceToken Cookie 鉴权体系一致），
-     * 表单字段为 `id`（相册资产 id）与 `serviceToken`，返回 `code==0` 即成功，资产 `status` 变为 `deleted`，
-     * 30 天内可在 i.mi.com 的「最近删除」中恢复。
+     * 走 i.mi.com Web 侧接口（与 serviceToken Cookie 鉴权体系一致），均返回 `code==0` 即成功：
+     * - permanent=false（默认）：`POST gallery/info/delete`，表单 `id`/`serviceToken`，资产 `status` 变为 `deleted`，
+     *   移入云相册回收站，30 天内可在 i.mi.com 的「最近删除」中恢复。
+     * - permanent=true：先 `delete` 进回收站，再 `POST gallery/info/purge`（表单 `uuid`(=userId)/`id`/`ckey`(毫秒时间戳)/
+     *   `serviceToken`）彻底删除，资产 `status` 变为 `purged`，不可恢复。
      *
      * 仅适用于相册图片/视频（AssetType.IMAGE / VIDEO）。录音（AUDIO）使用独立的 recorder 接口，暂不支持。
      *
-     * 关于 permanent：该接口为软删除（进回收站）。「彻底删除」需另行调用清空回收站的接口，
-     * 目前尚未接入，因此 permanent=true 时仍按进回收站处理，并记录告警。
-     *
-     * @return true 表示小米返回 code==0（删除成功）
+     * @return true 表示删除成功（permanent=true 时需 delete 与 purge 均成功）
      */
     open fun recycleGalleryAsset(accountId: Long, asset: Asset, permanent: Boolean): Boolean {
         require(asset.type != AssetType.AUDIO) { "录音资产暂不支持删除云端副本" }
-        if (permanent) {
-            log.warn("彻底删除暂未接入，资产 {} 将按移入回收站处理", asset.id)
+        val auth = tokenManager.getAuthPair(accountId)
+
+        // 1. 移入回收站
+        val deleteForm = FormBody.Builder()
+            .add("id", asset.remoteKey)
+            .add("serviceToken", auth.second)
+            .build()
+        if (!postGalleryOp("gallery/info/delete", auth, deleteForm, asset, "移入回收站")) return false
+
+        if (!permanent) {
+            log.info("已将云端资产移入回收站 asset={} id={}", asset.fileName, asset.id)
+            return true
         }
 
-        val (userId, serviceToken) = tokenManager.getAuthPair(accountId)
-        val formBody = FormBody.Builder()
+        // 2. 彻底删除（清空回收站中的该资产）
+        val purgeForm = FormBody.Builder()
+            .add("uuid", auth.first)
             .add("id", asset.remoteKey)
-            .add("serviceToken", serviceToken)
+            .add("ckey", System.currentTimeMillis().toString())
+            .add("serviceToken", auth.second)
             .build()
+        val purged = postGalleryOp("gallery/info/purge", auth, purgeForm, asset, "彻底删除")
+        if (purged) log.info("已彻底删除云端资产 asset={} id={}", asset.fileName, asset.id)
+        return purged
+    }
 
+    /** 执行一次相册删除类操作（delete / purge），返回 true 表示小米返回 code==0。 */
+    private fun postGalleryOp(
+        path: String,
+        auth: Pair<String, String>,
+        form: FormBody,
+        asset: Asset,
+        opName: String,
+    ): Boolean {
         val req = Request.Builder()
-            .url(apiProperties.url("gallery/info/delete"))
+            .url(apiProperties.url(path))
             .ua()
-            .authHeader(userId to serviceToken)
-            .post(formBody)
+            .authHeader(auth)
+            .post(form)
             .build()
-
         val responseTree = client().executeWithRetry(req).use { res ->
             throwIfNotSuccess(res.code)
             Solon.context().objectMapper.readTree(res.body)
         }
-
         val code = responseTree.at("/code").asInt(-1)
         if (code != 0) {
             val reason = responseTree.at("/description").asText().ifBlank { responseTree.at("/reason").asText() }
             log.warn(
-                "删除云端资产失败 asset={} id={} code={} ({}) 原始响应={}",
-                asset.fileName, asset.id, code, reason, responseTree
+                "云端资产{}失败 asset={} id={} code={} ({}) 原始响应={}",
+                opName, asset.fileName, asset.id, code, reason, responseTree
             )
             return false
         }
-        log.info("已将云端资产移入回收站 asset={} id={}", asset.fileName, asset.id)
         return true
     }
 
