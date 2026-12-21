@@ -1,0 +1,95 @@
+name: XAS FPK Publish
+run-name: XAS FPK Publish ${{ inputs.version || github.ref_name }}
+
+# 构建飞牛 fnOS 的 .fpk 安装包：
+# - 推送版本 tag（v*）时自动触发，并上传到对应 GitHub Release
+# - 手动触发（workflow_dispatch）时仅产出构建工件（artifact）供下载
+#
+# .fpk 内的 compose 引用 GHCR 多架构镜像 ghcr.io/<owner>/<repo>:<version>，
+# 该镜像由 docker-publish.yml 在同一 tag 上构建，二者可并行。
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号，例如 0.21.3（可带或不带前导 v）"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fpk-publish-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-fpk:
+    name: 构建并发布 FPK
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v5
+
+      - name: 解析版本
+        id: meta
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            VERSION="${INPUT_VERSION#v}"
+          else
+            VERSION="${REF_NAME#v}"
+          fi
+          PRERELEASE=false
+          case "$VERSION" in *-*) PRERELEASE=true ;; esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: 构建 .fpk（x86 + arm）
+        id: build
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          chmod +x fnos/build.sh fnos/cmd/*
+          bash fnos/build.sh "$VERSION" x86 dist
+          bash fnos/build.sh "$VERSION" arm dist
+          ls -al dist
+          {
+            echo "## fnOS FPK"
+            echo "- Version: \`$VERSION\`"
+            for f in dist/*.fpk; do echo "- \`$(basename "$f")\` ($(du -h "$f" | cut -f1))"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 上传构建工件
+        uses: actions/upload-artifact@v7
+        with:
+          name: fpk
+          path: dist/*.fpk
+
+      - name: 上传到 Release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.fpk --clobber
+          else
+            FLAGS=""
+            [ "$PRERELEASE" = "true" ] && FLAGS="--prerelease"
+            gh release create "$TAG" dist/*.fpk \
+              --title "$TAG" \
+              --notes "飞牛 fnOS FPK 安装包（$TAG）。在应用商店左下角「手动安装」上传对应架构的 .fpk 文件。" \
+              $FLAGS
+          fi

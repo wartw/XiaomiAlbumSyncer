@@ -1,0 +1,66 @@
+#!/bin/bash
+# 小米相册同步 fnOS FPK 生命周期脚本共享库。
+# 由 cmd/ 下各生命周期脚本 source 使用，不由 fnOS 直接调用。
+#
+# 本应用为 Docker 应用：容器的启停由飞牛 docker-project（config/resource 声明）
+# 负责，cmd/main 只做状态上报，生命周期脚本只负责准备数据目录与写入端口。
+
+# fnOS 运行生命周期脚本时不导出 PATH，子进程会继承到空 PATH。显式设置，
+# 与飞牛自身守护进程一致，避免 docker、awk 等命令找不到。
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+# 数据路径安全检查：TRIM_PKGVAR 必须是合法的应用数据路径。
+if [ -z "${TRIM_PKGVAR:-}" ]; then
+    echo "ERROR: TRIM_PKGVAR 未设置，无法确定数据存储路径" >&2
+    exit 1
+fi
+case "${TRIM_PKGVAR}" in
+    /vol*) ;;                              # 普通应用：数据卷
+    /usr/local/apps/@appdata/*) ;;         # root 安装应用：系统盘应用数据
+    *) echo "ERROR: TRIM_PKGVAR=${TRIM_PKGVAR} 不是有效的应用数据路径，拒绝继续" >&2; exit 1 ;;
+esac
+
+COMPOSE_FILE="${TRIM_APPDEST}/docker/docker-compose.yaml"
+PORT_SAVE="${TRIM_PKGVAR}/.port"
+# 容器内固定监听端口（Dockerfile EXPOSE 8080）
+CONTAINER_PORT=8080
+
+# 向用户展示错误信息（写入后 exit 1，飞牛前端会以对话框展示）。
+error_exit() {
+    [ -n "${TRIM_TEMP_LOGFILE:-}" ] && echo "$1" > "${TRIM_TEMP_LOGFILE}"
+    echo "ERROR: $1" >&2
+    exit 1
+}
+
+install_log() {
+    echo -e "$(date +'%Y/%m/%d %H:%M:%S')\t$*" >&2
+}
+
+# 从 compose 读取 container_name。
+docker_container_name() {
+    [ -f "$COMPOSE_FILE" ] || return 1
+    grep "container_name" "$COMPOSE_FILE" | awk -F ':' '{print $2}' | xargs
+}
+
+# 容器是否在运行。
+is_running() {
+    local name
+    name=$(docker_container_name) || return 1
+    [ -n "$name" ] || return 1
+    docker inspect "$name" 2>/dev/null | grep -q '"Status": "running",'
+}
+
+# 确保数据子目录存在。
+ensure_dirs() {
+    mkdir -p "${TRIM_PKGVAR}/download" "${TRIM_PKGVAR}/db" 2>/dev/null || true
+}
+
+# 将 compose 中的宿主端口替换为指定端口（容器端口固定 CONTAINER_PORT），并记忆。
+apply_port() {
+    local port="$1"
+    [ -z "$port" ] && return 0
+    [ -f "$COMPOSE_FILE" ] || return 0
+    sed -i "s#\"[^\"]*:${CONTAINER_PORT}\"#\"${port}:${CONTAINER_PORT}\"#" "$COMPOSE_FILE"
+    echo "${port}" > "$PORT_SAVE"
+    install_log "已设置 Web 端口为 ${port}"
+}

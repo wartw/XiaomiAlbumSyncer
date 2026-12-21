@@ -128,6 +128,15 @@
 
   打开浏览器，访问 `http://localhost:8232`（如果你在本地运行 Docker），或者替换为你的服务器 IP 地址和端口。
 
+### 飞牛 fnOS（FPK）
+
+飞牛 fnOS 用户可直接安装 `.fpk` 包（底层仍为上述 Docker 镜像）：
+
+1. 从 [Releases](https://github.com/wartw/XiaomiAlbumSyncer/releases) 下载对应架构的 `xiaomi-album-syncer_<版本>_x86.fpk` 或 `..._arm.fpk`。
+2. 在飞牛「应用商店」左下角点击「手动安装」，上传该 `.fpk`，按向导设置端口后完成安装。
+
+详见 [`fnos/README.md`](fnos/README.md)。
+
 ## 反向代理（可选）
 
 **强烈建议在任何情况下访问此服务都启用 HTTPS 。**

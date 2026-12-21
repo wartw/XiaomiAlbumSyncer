@@ -1,0 +1,14 @@
+{
+    ".url": {
+        "xiaomi-album-syncer.Application": {
+            "title": "小米相册同步",
+            "desc": "Xiaomi Album Syncer",
+            "icon": "images/{0}.png",
+            "type": "url",
+            "port": "8232",
+            "protocol": "http",
+            "url": "/",
+            "allUsers": true
+        }
+    }
+}

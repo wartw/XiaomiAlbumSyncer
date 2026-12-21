@@ -1,0 +1,17 @@
+[
+    {
+        "stepTitle": "卸载小米相册同步",
+        "items": [
+            {
+                "type": "tips",
+                "helpText": "卸载将停止并移除容器。已下载的照片与数据库默认保留，如需一并删除请打开下方开关。"
+            },
+            {
+                "type": "switch",
+                "field": "wizard_delete_data",
+                "label": "同时删除已下载照片与数据库",
+                "initValue": "false"
+            }
+        ]
+    }
+]

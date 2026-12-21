@@ -1,0 +1,13 @@
+{
+    "port-config": {
+        "protocol-file": "xiaomi-album-syncer.sc"
+    },
+    "docker-project": {
+        "projects": [
+            {
+                "name": "xiaomi-album-syncer",
+                "path": "docker"
+            }
+        ]
+    }
+}

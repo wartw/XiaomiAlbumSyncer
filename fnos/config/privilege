@@ -1,0 +1,7 @@
+{
+    "defaults": {
+        "run-as": "package"
+    },
+    "username": "xiaomi-album-syncer",
+    "groupname": "xiaomi-album-syncer"
+}

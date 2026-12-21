@@ -1,0 +1,27 @@
+#!/bin/bash
+# 应用启停与状态检查入口。Docker 应用的容器启停由飞牛 docker-project 负责，
+# 这里 start/stop 为空操作，status 通过 docker inspect 判断容器是否运行。
+. "$(dirname "$0")/common"
+
+case "$1" in
+    start)
+        exit 0
+        ;;
+    stop)
+        exit 0
+        ;;
+    status)
+        if is_running; then exit 0; else exit 3; fi
+        ;;
+    log)
+        LINES="${2:-100}"
+        NAME=$(docker_container_name)
+        if [ -n "$NAME" ]; then
+            docker logs --tail "$LINES" "$NAME" 2>&1
+        fi
+        exit 0
+        ;;
+    *)
+        exit 1
+        ;;
+esac
