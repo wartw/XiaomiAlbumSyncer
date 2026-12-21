@@ -23,11 +23,6 @@ private val XIAOMI_ALBUM_NAME_BY_ID = mapOf(
     1000L to "隐私相册",
 )
 
-// 云相册删除接口的路径前缀（私有接口，无公开文档）。
-// 请求形如 POST {prefix}/{图片ID}/delete，表单含 purge/serviceToken。
-// 若小米调整接口，仅需在此处校正端点路径。
-private const val GALLERY_DELETE_PATH_PREFIX = "gallery/user/galleries"
-
 @Managed
 open class XiaoMiApi(private val tokenManager: TokenManager) {
 
@@ -247,34 +242,33 @@ open class XiaoMiApi(private val tokenManager: TokenManager) {
     }
 
     /**
-     * 删除小米云相册中的单个图片/视频资产。
+     * 删除小米云相册中的单个图片/视频资产（移入云相册回收站）。
      *
-     * - permanent=false：移入云相册回收站（默认），30 天内可在 i.mi.com 的「最近删除」中恢复。
-     * - permanent=true ：彻底删除，不可恢复。
+     * 走 i.mi.com Web 侧接口 `POST gallery/info/delete`（与 serviceToken Cookie 鉴权体系一致），
+     * 表单字段为 `id`（相册资产 id）与 `serviceToken`，返回 `code==0` 即成功，资产 `status` 变为 `deleted`，
+     * 30 天内可在 i.mi.com 的「最近删除」中恢复。
      *
      * 仅适用于相册图片/视频（AssetType.IMAGE / VIDEO）。录音（AUDIO）使用独立的 recorder 接口，暂不支持。
      *
-     * 实现说明：删除走 i.mi.com Web 侧接口（与 serviceToken Cookie 鉴权体系一致，
-     * 对照小米云笔记 Web 端 `/note/full/{id}/delete` 的 `tag/purge/serviceToken` 表单约定实现）。
-     * 该接口为小米私有接口、无公开文档，端点路径与表单字段以常量集中在下方，
-     * 若小米调整接口或返回业务错误码，可据实际抓包在此处校正。
+     * 关于 permanent：该接口为软删除（进回收站）。「彻底删除」需另行调用清空回收站的接口，
+     * 目前尚未接入，因此 permanent=true 时仍按进回收站处理，并记录告警。
      *
      * @return true 表示小米返回 code==0（删除成功）
      */
     open fun recycleGalleryAsset(accountId: Long, asset: Asset, permanent: Boolean): Boolean {
         require(asset.type != AssetType.AUDIO) { "录音资产暂不支持删除云端副本" }
+        if (permanent) {
+            log.warn("彻底删除暂未接入，资产 {} 将按移入回收站处理", asset.id)
+        }
 
         val (userId, serviceToken) = tokenManager.getAuthPair(accountId)
         val formBody = FormBody.Builder()
             .add("id", asset.remoteKey)
-            // purge=false 进回收站，可恢复；true 彻底删除
-            .add("purge", permanent.toString())
             .add("serviceToken", serviceToken)
             .build()
 
-        val url = apiProperties.url("$GALLERY_DELETE_PATH_PREFIX/${asset.remoteKey.toLong()}/delete?ts=${System.currentTimeMillis()}")
         val req = Request.Builder()
-            .url(url)
+            .url(apiProperties.url("gallery/info/delete"))
             .ua()
             .authHeader(userId to serviceToken)
             .post(formBody)
@@ -289,12 +283,12 @@ open class XiaoMiApi(private val tokenManager: TokenManager) {
         if (code != 0) {
             val reason = responseTree.at("/description").asText().ifBlank { responseTree.at("/reason").asText() }
             log.warn(
-                "删除云端资产失败 asset={} id={} permanent={} code={} ({}) 原始响应={}",
-                asset.fileName, asset.id, permanent, code, reason, responseTree
+                "删除云端资产失败 asset={} id={} code={} ({}) 原始响应={}",
+                asset.fileName, asset.id, code, reason, responseTree
             )
             return false
         }
-        log.info("已删除云端资产 asset={} id={} permanent={}", asset.fileName, asset.id, permanent)
+        log.info("已将云端资产移入回收站 asset={} id={}", asset.fileName, asset.id)
         return true
     }
 
