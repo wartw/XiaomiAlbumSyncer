@@ -7690,6 +7690,9 @@
       "type": "com.coooolfan.xiaomialbumsyncer.service.SystemConfigService$Companion"
     },
     {
+      "type": "com.coooolfan.xiaomialbumsyncer.utils.AppVersion"
+    },
+    {
       "type": "com.coooolfan.xiaomialbumsyncer.utils.CrontabHistoryDetailsCountResolver",
       "methods": [
         {
