@@ -44,7 +44,10 @@ class CrontabPipeline(
     ) {
         // 对资产的刷新操作作为独立步骤执行，不混入后续的并发流，避免状态管理复杂化
         val crontabHistory = crontabService.createCrontabHistory(crontab)
+        val runLog = RunLogger(crontabService, crontabHistory.id, log)
+        runLog.info("任务「${crontab.name}」开始执行（同步模式：${crontab.syncMode}）")
 
+        try {
         when (crontab.syncMode) {
             CrontabSyncMode.CURSOR -> {
                 // 基线为本任务最近一次已提交的游标，按来源读取后续变化记录
@@ -63,10 +66,10 @@ class CrontabPipeline(
                 // 理论上相册列表变动不影响逻辑正确，但是会导致实际发起的查询大于请求完整刷新模式，所以还是要求相册列表一致
                 val timelineDiffUsable = checkTimelineDiffUsable(crontab, albumTimelinesHistory)
                 if (timelineDiffUsable != null) {
-                    log.warn("时间线对比模式不可用，原因：$timelineDiffUsable，将使用完整刷新模式")
+                    runLog.warn("时间线对比模式不可用，原因：$timelineDiffUsable，将使用完整刷新模式")
                     assetService.refreshAssetsFull(crontab, crontabHistory, captureTimelineSnapshot = true)
                 } else {
-                    log.info("时间线对比模式可用，仅对有变更的日期进行刷新")
+                    runLog.info("时间线对比模式可用，仅对有变更的日期进行刷新")
                     assetService.refreshAssetsByDiffTimeline(crontab, crontabHistory, albumTimelinesHistory)
                 }
             }
@@ -76,6 +79,7 @@ class CrontabPipeline(
 
         // 标记元数据枚举完成。
         crontabService.finishCrontabHistoryFetchedAllAssets(crontabHistory)
+        runLog.info("元数据枚举完成，开始下载与处理")
 
         val systemConfig = systemConfigService.getConfig(NORMAL_SYSTEM_CONFIG)
 
@@ -132,6 +136,7 @@ class CrontabPipeline(
         }.collect()
 
         crontabService.finishCrontabHistory(crontabHistory)
+        runLog.info("下载与处理完成，成功 $success/$total")
 
         // 下载流程结束后，按配置删除本地已存在（且 SHA-1 一致）的云端副本。
         // 仅支持小米云；删除前逐个校验 SHA-1，默认移入回收站。失败不影响任务整体结果。
@@ -146,9 +151,9 @@ class CrontabPipeline(
                     )
                     totalDeleted += result.deleted
                 }
-                log.info("Crontab {} 云端清理完成，共删除 {} 个云端资产", crontab.id, totalDeleted)
+                runLog.info("云端清理完成，共删除 $totalDeleted 个云端资产")
             } catch (e: Exception) {
-                log.error("Crontab {} 云端清理阶段发生异常，已跳过", crontab.id, e)
+                runLog.error("云端清理阶段发生异常，已跳过", e)
             }
         }
 
@@ -156,7 +161,17 @@ class CrontabPipeline(
         if (crontab.config.notify)
             CoroutineScope(Dispatchers.IO).launch { notifyService.send(crontab, success, total) }
 
-        log.info("Crontab {} 的流水线执行完毕, 成功 {}/{}", crontab.id, success, total)
+        runLog.info("任务执行完毕，成功 $success/$total")
+        } catch (e: Throwable) {
+            // 协程取消按原样抛出，不记为错误；其余异常记入任务日志并结束本次执行记录。
+            currentCoroutineContext().ensureActive()
+            runLog.error("任务执行中止", e)
+            try {
+                crontabService.finishCrontabHistory(crontabHistory)
+            } catch (_: Exception) {
+            }
+            throw e
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
