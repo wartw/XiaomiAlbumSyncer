@@ -1,0 +1,8 @@
+#!/bin/bash
+# 更新后：新的 compose 来自新包、端口被重置为默认值，这里用已记忆的端口重新写入。
+. "$(dirname "$0")/common"
+ensure_dirs
+if [ -f "$PORT_SAVE" ]; then
+    apply_port "$(cat "$PORT_SAVE")"
+fi
+exit 0

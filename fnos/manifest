@@ -1,0 +1,16 @@
+appname         = xiaomi-album-syncer
+version         = 0.0.0
+display_name    = 小米相册同步
+platform        = x86
+maintainer      = wartw
+maintainer_url  = https://github.com/wartw/XiaomiAlbumSyncer
+distributor     = wartw
+distributor_url = https://github.com/wartw/XiaomiAlbumSyncer
+desktop_uidir   = ui
+desktop_applaunchname = xiaomi-album-syncer.Application
+service_port    = 8232
+checkport       = false
+desc            = 将小米云相册/iCloud 相册同步到本地的工具，支持定时同步、照片去重与清理云端副本。基于 Kotlin(Solon) + Vue。
+source          = thirdparty
+changelog       = 首个 fnOS FPK 版本：基于官方 GHCR Docker 镜像部署。
+checksum        =

@@ -1,0 +1,4 @@
+#!/bin/bash
+# 卸载前：容器由飞牛 docker-project 停止，这里无需额外处理。
+. "$(dirname "$0")/common"
+exit 0

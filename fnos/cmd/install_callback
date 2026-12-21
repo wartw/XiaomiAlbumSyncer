@@ -1,0 +1,6 @@
+#!/bin/bash
+# 安装后：创建数据目录，按安装向导写入 Web 端口。
+. "$(dirname "$0")/common"
+ensure_dirs
+apply_port "${wizard_port:-8232}"
+exit 0

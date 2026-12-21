@@ -1,0 +1,9 @@
+#!/bin/bash
+# 卸载后：按卸载向导决定是否删除已下载照片与数据库。
+. "$(dirname "$0")/common"
+if [ "${wizard_delete_data:-false}" = "true" ]; then
+    install_log "按用户选择删除数据目录 ${TRIM_PKGVAR}/download 与 ${TRIM_PKGVAR}/db"
+    rm -rf "${TRIM_PKGVAR}/download" "${TRIM_PKGVAR}/db" 2>/dev/null || true
+    rm -f "$PORT_SAVE" 2>/dev/null || true
+fi
+exit 0

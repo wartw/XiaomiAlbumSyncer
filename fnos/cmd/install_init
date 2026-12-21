@@ -1,0 +1,4 @@
+#!/bin/bash
+# 安装前：无需准备，文件解压由系统完成。
+. "$(dirname "$0")/common"
+exit 0

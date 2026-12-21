@@ -1,0 +1,4 @@
+#!/bin/bash
+# 更新前：无需额外处理。
+. "$(dirname "$0")/common"
+exit 0

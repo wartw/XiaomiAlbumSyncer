@@ -1,0 +1,5 @@
+#!/bin/bash
+# 配置后：按配置向导更新 Web 端口。
+. "$(dirname "$0")/common"
+apply_port "${wizard_port:-}"
+exit 0

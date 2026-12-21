@@ -1,0 +1,12 @@
+services:
+  xiaomi-album-syncer:
+    image: ghcr.io/wartw/xiaomialbumsyncer:${VERSION}
+    container_name: xiaomi-album-syncer
+    ports:
+      - "${TRIM_SERVICE_PORT}:8080"
+    volumes:
+      - ${TRIM_PKGVAR:?}/download:/app/download
+      - ${TRIM_PKGVAR:?}/db:/app/db
+    environment:
+      - TZ=Asia/Shanghai
+    restart: unless-stopped
