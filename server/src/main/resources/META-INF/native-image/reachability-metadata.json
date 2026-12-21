@@ -6955,8 +6955,7 @@
           "name": "<init>",
           "parameterTypes": [
             "org.babyfish.jimmer.sql.kt.KSqlClient",
-            "com.coooolfan.xiaomialbumsyncer.xiaomicloud.XiaoMiApi",
-            "com.coooolfan.xiaomialbumsyncer.service.CloudMediaService"
+            "com.coooolfan.xiaomialbumsyncer.xiaomicloud.XiaoMiApi"
           ]
         }
       ]
@@ -7689,6 +7688,9 @@
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.service.SystemConfigService$Companion"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.utils.AppVersion"
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.utils.CrontabHistoryDetailsCountResolver",
