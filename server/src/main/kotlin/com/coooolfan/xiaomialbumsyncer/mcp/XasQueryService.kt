@@ -1,5 +1,6 @@
 package com.coooolfan.xiaomialbumsyncer.mcp
 
+import com.coooolfan.xiaomialbumsyncer.utils.AppVersion
 import com.coooolfan.xiaomialbumsyncer.exception.BadRequestException
 import com.coooolfan.xiaomialbumsyncer.model.*
 import com.coooolfan.xiaomialbumsyncer.service.CrontabService
@@ -195,21 +196,9 @@ class XasQueryService(
             info = McpSystemInfo(
                 initialized = timeZone != null,
                 assetsDateMapTimeZone = timeZone,
-                appVersion = loadAppVersion(),
+                appVersion = AppVersion.current(),
             ),
         )
-    }
-
-    private fun loadAppVersion(): String {
-        return try {
-            val props = java.util.Properties()
-            XasQueryService::class.java.classLoader
-                .getResourceAsStream("version.properties")
-                ?.use { props.load(it) }
-            props.getProperty("app.version", "dev")
-        } catch (_: Exception) {
-            "dev"
-        }
     }
 
     companion object {

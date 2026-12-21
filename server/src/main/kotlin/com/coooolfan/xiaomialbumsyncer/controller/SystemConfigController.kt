@@ -1,6 +1,7 @@
 package com.coooolfan.xiaomialbumsyncer.controller
 
 import cn.dev33.satoken.annotation.SaCheckLogin
+import com.coooolfan.xiaomialbumsyncer.utils.AppVersion
 import com.coooolfan.xiaomialbumsyncer.model.NotifyConfig
 import com.coooolfan.xiaomialbumsyncer.model.SystemConfig
 import com.coooolfan.xiaomialbumsyncer.model.by
@@ -310,7 +311,7 @@ data class SystemInfoResponse(
     val aotRuntime: Boolean,
     val nativeImage: Boolean,
     val jvmVersion: String?,
-    val appVersion: String = loadAppVersion()
+    val appVersion: String = AppVersion.current()
 )
 
 data class MountPathCheckRequest(
@@ -321,22 +322,3 @@ data class MountPathCheckResponse(
     val mounted: Boolean,
     val inDocker: Boolean
 )
-
-/**
- * 加载应用程序版本号
- *
- * 从版本属性文件中读取应用程序版本号，如果读取失败则返回 "dev"
- *
- * @return 应用程序版本号字符串
- */
-private fun loadAppVersion(): String {
-    return try {
-        val props = java.util.Properties()
-        SystemInfoResponse::class.java.classLoader
-            .getResourceAsStream("version.properties")
-            ?.use { props.load(it) }
-        props.getProperty("app.version", "dev")
-    } catch (_: Exception) {
-        "dev"
-    }
-}

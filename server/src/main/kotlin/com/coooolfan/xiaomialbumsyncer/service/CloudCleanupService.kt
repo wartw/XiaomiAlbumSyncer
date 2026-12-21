@@ -26,7 +26,6 @@ import kotlin.io.path.Path
 class CloudCleanupService(
     private val sql: KSqlClient,
     private val api: XiaoMiApi,
-    private val media: CloudMediaService,
 ) {
     private val log = LoggerFactory.getLogger(CloudCleanupService::class.java)
 
@@ -78,7 +77,8 @@ class CloudCleanupService(
     }
 
     private fun requireXiaomi(accountId: Long) {
-        require(!media.isICloud(accountId)) { "云端清理目前仅支持小米云账号" }
+        val provider = sql.findById(ProviderAccount::class, accountId)?.provider
+        require(provider != CloudProvider.ICLOUD) { "云端清理目前仅支持小米云账号" }
     }
 
     /**

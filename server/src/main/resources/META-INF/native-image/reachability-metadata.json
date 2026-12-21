@@ -6955,8 +6955,7 @@
           "name": "<init>",
           "parameterTypes": [
             "org.babyfish.jimmer.sql.kt.KSqlClient",
-            "com.coooolfan.xiaomialbumsyncer.xiaomicloud.XiaoMiApi",
-            "com.coooolfan.xiaomialbumsyncer.service.CloudMediaService"
+            "com.coooolfan.xiaomialbumsyncer.xiaomicloud.XiaoMiApi"
           ]
         }
       ]

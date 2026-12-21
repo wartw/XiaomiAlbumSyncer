@@ -29,7 +29,7 @@ private val XIAOMI_ALBUM_NAME_BY_ID = mapOf(
 private const val GALLERY_DELETE_PATH_PREFIX = "gallery/user/galleries"
 
 @Managed
-class XiaoMiApi(private val tokenManager: TokenManager) {
+open class XiaoMiApi(private val tokenManager: TokenManager) {
 
     @Inject
     private lateinit var apiProperties: XiaomiApiProperties
@@ -261,7 +261,7 @@ class XiaoMiApi(private val tokenManager: TokenManager) {
      *
      * @return true 表示小米返回 code==0（删除成功）
      */
-    fun recycleGalleryAsset(accountId: Long, asset: Asset, permanent: Boolean): Boolean {
+    open fun recycleGalleryAsset(accountId: Long, asset: Asset, permanent: Boolean): Boolean {
         require(asset.type != AssetType.AUDIO) { "录音资产暂不支持删除云端副本" }
 
         val (userId, serviceToken) = tokenManager.getAuthPair(accountId)
