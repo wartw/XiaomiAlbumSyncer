@@ -183,6 +183,7 @@ class ApiE2eSuite {
 
         executeMcpWorkflow(api, crontabId, historyId)
 
+        assertRunLogs(api)
         api.delete("/api/crontab/$crontabId/histories").expect(200)
         val historiesAfterClear = api.json(api.get("/api/crontab").expect(200))
             .first { it.path("id").asLong() == crontabId }
@@ -232,7 +233,7 @@ class ApiE2eSuite {
             baseConfig = config,
         )
 
-        executeCloudCleanupAndLogWorkflow(api, accountId)
+        executeCloudCleanupAndVersionWorkflow(api, accountId)
         executeBackupWorkflow(api, workDir)
 
         val icloudAccountId = executeICloudWorkflow(api, mock, workDir, config)
@@ -246,7 +247,7 @@ class ApiE2eSuite {
         return icloudAccountId
     }
 
-    private fun executeCloudCleanupAndLogWorkflow(api: ApiClient, accountId: Long) {
+    private fun executeCloudCleanupAndVersionWorkflow(api: ApiClient, accountId: Long) {
         // 不存在的相册：覆盖接口与序列化而不触发云端删除
         val preview = api.json(api.get("/api/cloud-cleanup/$accountId/preview?albumId=999999").expect(200))
         assertEquals(0, preview.path("total").asInt(-1))
@@ -255,15 +256,22 @@ class ApiE2eSuite {
         )
         assertEquals(0, cleanup.path("deleted").asInt(-1))
 
-        val runs = api.json(api.get("/api/crontab/run-logs?pageIndex=0&pageSize=50").expect(200)).path("rows")
+        // 能否访问 GitHub 取决于环境，只校验接口可用
+        assertTrue(api.json(api.get("/api/system-config/version-check").expect(200)).has("updateAvailable"))
+        api.post("/api/system-config/version-notice/dismiss", mapOf("version" to "0.0.1")).expect(200)
+    }
+
+    private fun assertRunLogs(api: ApiClient) {
+        val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
+        var runs = api.json(api.get("/api/crontab/run-logs?pageIndex=0&pageSize=50").expect(200)).path("rows")
+        while (runs.any { it.path("running").asBoolean() } && System.nanoTime() < deadline) {
+            Thread.sleep(100)
+            runs = api.json(api.get("/api/crontab/run-logs?pageIndex=0&pageSize=50").expect(200)).path("rows")
+        }
         assertTrue(runs.size() > 0)
         assertFalse(runs.any { it.path("running").asBoolean() })
         val logs = api.json(api.get("/api/crontab/history/${runs.first().path("historyId").asLong()}/logs").expect(200))
         assertTrue(logs.any { it.path("level").asText() == "INFO" && it.path("message").asText().isNotBlank() })
-
-        // 能否访问 GitHub 取决于环境，只校验接口可用
-        assertTrue(api.json(api.get("/api/system-config/version-check").expect(200)).has("updateAvailable"))
-        api.post("/api/system-config/version-notice/dismiss", mapOf("version" to "0.0.1")).expect(200)
     }
 
     private fun executeBackupWorkflow(api: ApiClient, workDir: Path) {
