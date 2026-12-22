@@ -51,6 +51,7 @@ class SystemConfigService(
             )
             starNoticeDismissed = false
             updateNoticeDismissedVersion = ""
+            backupConfig = BackupConfig()
         }, SaveMode.INSERT_ONLY).execute()
     }
 

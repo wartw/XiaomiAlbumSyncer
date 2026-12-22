@@ -1,3 +1,4 @@
+export {BackupController} from './BackupController';
 export {AlbumsController} from './AlbumsController';
 export {AssetController} from './AssetController';
 export {CloudCleanupController} from './CloudCleanupController';

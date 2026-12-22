@@ -30,6 +30,7 @@ class TaskScheduler(
     private val singleStagePatch: SingleStagePatch,
     private val pipeline: CrontabPipeline,
     private val notifyService: NotifyService,
+    private val backupService: com.coooolfan.xiaomialbumsyncer.service.BackupService,
     private val thread: Executor
 ) {
 
@@ -73,6 +74,31 @@ class TaskScheduler(
 
 
         log.info("载入定时任务完成，共注册 ${registeredJobs.size} 个任务")
+
+        // S3/R2 定时备份
+        val backupConfig = sql.findById(SystemConfig::class, CONFIG_ID)?.backupConfig
+        if (backupConfig != null && backupConfig.enabled && !backupConfig.cron.isNullOrBlank() &&
+            backupConfig.targets.any { it.enabled }
+        ) {
+            try {
+                jobManager.jobAdd(
+                    "s3-backup",
+                    Scheduled(cron = backupConfig.cron, zone = backupConfig.timeZone?.ifBlank { null } ?: "UTC")
+                ) {
+                    try {
+                        backupService.runBackup(manual = false)
+                    } catch (e: Exception) {
+                        log.error("定时备份失败: {}", e.message, e)
+                    }
+                }
+                log.info("S3 备份定时任务已注册，cron={}", backupConfig.cron)
+            } catch (e: IllegalArgumentException) {
+                if (e.cause is ParseException)
+                    log.error("S3 备份的 cron 表达式解析失败，已跳过注册，描述: ${e.message}. ${e.cause?.message}")
+                else
+                    throw e
+            }
+        }
 
         val dailySummaryNotifyConfig = sql.findById(SystemConfig::class, CONFIG_ID)?.notifyConfig ?: return
         if (dailySummaryNotifyConfig.dailySummaryBody.isNullOrBlank()) return

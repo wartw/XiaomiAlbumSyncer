@@ -1,3 +1,4 @@
+export type {BackupHistoryDto} from './BackupHistoryDto';
 export type {AlbumDto} from './AlbumDto';
 export type {AssetDto} from './AssetDto';
 export type {CrontabDto} from './CrontabDto';
