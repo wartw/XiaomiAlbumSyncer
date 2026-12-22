@@ -68,7 +68,7 @@ class BackupController(
     @Api
     @Mapping("/history", method = [MethodType.GET])
     @SaCheckLogin
-    fun history(@Param limit: Int?): List<@FetchBy("BACKUP_HISTORY_FETCHER") BackupHistory> {
+    fun history(@Param(required = false) limit: Int?): List<@FetchBy("BACKUP_HISTORY_FETCHER") BackupHistory> {
         return backupService.listHistory((limit ?: 50).coerceIn(1, 500))
     }
 
