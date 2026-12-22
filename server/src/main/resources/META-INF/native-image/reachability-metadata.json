@@ -1793,6 +1793,26 @@
             "com.coooolfan.xiaomialbumsyncer.config.TaskScheduler",
             "java.util.concurrent.Executor"
           ]
+        },
+        {
+          "name": "getConfig",
+          "parameterTypes": []
+        },
+        {
+          "name": "history",
+          "parameterTypes": [
+            "java.lang.Integer"
+          ]
+        },
+        {
+          "name": "run",
+          "parameterTypes": []
+        },
+        {
+          "name": "updateConfig",
+          "parameterTypes": [
+            "com.coooolfan.xiaomialbumsyncer.model.BackupConfig"
+          ]
         }
       ]
     },
@@ -1807,11 +1827,34 @@
           "parameterTypes": [
             "com.coooolfan.xiaomialbumsyncer.service.CloudCleanupService"
           ]
+        },
+        {
+          "name": "execute",
+          "parameterTypes": [
+            "long",
+            "com.coooolfan.xiaomialbumsyncer.controller.CloudCleanupInput"
+          ]
+        },
+        {
+          "name": "preview",
+          "parameterTypes": [
+            "long",
+            "java.lang.Long"
+          ]
         }
       ]
     },
     {
-      "type": "com.coooolfan.xiaomialbumsyncer.controller.CloudCleanupInput"
+      "type": "com.coooolfan.xiaomialbumsyncer.controller.CloudCleanupInput",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Long",
+            "boolean"
+          ]
+        }
+      ]
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.controller.CrontabController",
@@ -1890,6 +1933,21 @@
           "parameterTypes": []
         },
         {
+          "name": "listRunLogs",
+          "parameterTypes": [
+            "long",
+            "java.lang.Long",
+            "java.lang.Integer"
+          ]
+        },
+        {
+          "name": "listRunSummaries",
+          "parameterTypes": [
+            "java.lang.Integer",
+            "java.lang.Integer"
+          ]
+        },
+        {
           "name": "setService",
           "parameterTypes": [
             "com.coooolfan.xiaomialbumsyncer.service.CrontabService"
@@ -1940,7 +1998,41 @@
       "type": "com.coooolfan.xiaomialbumsyncer.controller.CrontabHistoryGroup"
     },
     {
-      "type": "com.coooolfan.xiaomialbumsyncer.controller.CrontabRunSummary"
+      "type": "com.coooolfan.xiaomialbumsyncer.controller.CrontabRunSummary",
+      "methods": [
+        {
+          "name": "getCrontabId",
+          "parameterTypes": []
+        },
+        {
+          "name": "getCrontabName",
+          "parameterTypes": []
+        },
+        {
+          "name": "getDetailsCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "getEndTime",
+          "parameterTypes": []
+        },
+        {
+          "name": "getHasError",
+          "parameterTypes": []
+        },
+        {
+          "name": "getHistoryId",
+          "parameterTypes": []
+        },
+        {
+          "name": "getRunning",
+          "parameterTypes": []
+        },
+        {
+          "name": "getStartTime",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.controller.ICloudController",
@@ -2210,6 +2302,16 @@
           ]
         },
         {
+          "name": "checkVersion",
+          "parameterTypes": []
+        },
+        {
+          "name": "dismissVersionNotice",
+          "parameterTypes": [
+            "com.coooolfan.xiaomialbumsyncer.controller.VersionNoticeDismissRequest"
+          ]
+        },
+        {
           "name": "ftqqKeyIsInitd",
           "parameterTypes": []
         },
@@ -2374,10 +2476,44 @@
       ]
     },
     {
-      "type": "com.coooolfan.xiaomialbumsyncer.controller.VersionCheckResponse"
+      "type": "com.coooolfan.xiaomialbumsyncer.controller.VersionCheckResponse",
+      "methods": [
+        {
+          "name": "getCurrent",
+          "parameterTypes": []
+        },
+        {
+          "name": "getLatest",
+          "parameterTypes": []
+        },
+        {
+          "name": "getNoticeDismissed",
+          "parameterTypes": []
+        },
+        {
+          "name": "getPublishedAt",
+          "parameterTypes": []
+        },
+        {
+          "name": "getReleaseUrl",
+          "parameterTypes": []
+        },
+        {
+          "name": "getUpdateAvailable",
+          "parameterTypes": []
+        }
+      ]
     },
     {
-      "type": "com.coooolfan.xiaomialbumsyncer.controller.VersionNoticeDismissRequest"
+      "type": "com.coooolfan.xiaomialbumsyncer.controller.VersionNoticeDismissRequest",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.exception.AuthenticationException"
@@ -3652,6 +3788,68 @@
       "allDeclaredFields": true
     },
     {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletion"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletion$DefaultImpls"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionDraft"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionDraft$$",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ],
+      "methods": [
+        {
+          "name": "getType",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionDraft$$$DraftImpl"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionDraft$$$Impl"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionDraft$$$Implementor"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionDraft$$$Implementor$DefaultImpls"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionDraft$Builder"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionDraftKt"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionFetcherDsl"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionFetcherKt"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionProps"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionProps$ASSET$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionProps$DELETED_AT$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionProps$ID$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.AssetCloudDeletionPropsKt"
+    },
+    {
       "type": "com.coooolfan.xiaomialbumsyncer.model.AssetDraft"
     },
     {
@@ -4101,7 +4299,45 @@
       "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraft$$$DraftImpl"
     },
     {
-      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraft$$$Impl"
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraft$$$Impl",
+      "methods": [
+        {
+          "name": "getBytesUploaded",
+          "parameterTypes": []
+        },
+        {
+          "name": "getFilesUploaded",
+          "parameterTypes": []
+        },
+        {
+          "name": "getFinishedAt",
+          "parameterTypes": []
+        },
+        {
+          "name": "getId",
+          "parameterTypes": []
+        },
+        {
+          "name": "getManual",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMessage",
+          "parameterTypes": []
+        },
+        {
+          "name": "getStartedAt",
+          "parameterTypes": []
+        },
+        {
+          "name": "getStatus",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTarget",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraft$$$Implementor"
@@ -4158,7 +4394,54 @@
       "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryPropsKt"
     },
     {
-      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupTarget"
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupTarget",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean"
+          ]
+        },
+        {
+          "name": "getAccessKeyId",
+          "parameterTypes": []
+        },
+        {
+          "name": "getBucket",
+          "parameterTypes": []
+        },
+        {
+          "name": "getEnabled",
+          "parameterTypes": []
+        },
+        {
+          "name": "getEndpoint",
+          "parameterTypes": []
+        },
+        {
+          "name": "getName",
+          "parameterTypes": []
+        },
+        {
+          "name": "getPrefix",
+          "parameterTypes": []
+        },
+        {
+          "name": "getRegion",
+          "parameterTypes": []
+        },
+        {
+          "name": "getSecretAccessKey",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.model.CloudProvider"
@@ -5232,7 +5515,29 @@
       "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraft$$$DraftImpl"
     },
     {
-      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraft$$$Impl"
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraft$$$Impl",
+      "methods": [
+        {
+          "name": "getCreatedAt",
+          "parameterTypes": []
+        },
+        {
+          "name": "getCrontabHistory",
+          "parameterTypes": []
+        },
+        {
+          "name": "getId",
+          "parameterTypes": []
+        },
+        {
+          "name": "getLevel",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMessage",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraft$$$Implementor"
@@ -7221,6 +7526,10 @@
             "org.babyfish.jimmer.sql.kt.KSqlClient",
             "javax.sql.DataSource"
           ]
+        },
+        {
+          "name": "closeInterrupted",
+          "parameterTypes": []
         }
       ]
     },
@@ -7231,10 +7540,38 @@
       "type": "com.coooolfan.xiaomialbumsyncer.service.BackupService$MediaResult"
     },
     {
-      "type": "com.coooolfan.xiaomialbumsyncer.service.CloudCleanupPreview"
+      "type": "com.coooolfan.xiaomialbumsyncer.service.CloudCleanupPreview",
+      "methods": [
+        {
+          "name": "getLocalPresent",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTotal",
+          "parameterTypes": []
+        }
+      ]
     },
     {
-      "type": "com.coooolfan.xiaomialbumsyncer.service.CloudCleanupResult"
+      "type": "com.coooolfan.xiaomialbumsyncer.service.CloudCleanupResult",
+      "methods": [
+        {
+          "name": "getDeleted",
+          "parameterTypes": []
+        },
+        {
+          "name": "getFailed",
+          "parameterTypes": []
+        },
+        {
+          "name": "getPermanent",
+          "parameterTypes": []
+        },
+        {
+          "name": "getSkipped",
+          "parameterTypes": []
+        }
+      ]
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.service.CloudCleanupService",
@@ -10079,6 +10416,33 @@
     },
     {
       "type": "com.sun.crypto.provider.HmacPKCS12PBECore$HmacPKCS12PBE_SHA1",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.ML_KEM_Impls$KF3",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.ML_KEM_Impls$KF5",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.ML_KEM_Impls$KPG3",
       "methods": [
         {
           "name": "<init>",
@@ -16482,7 +16846,25 @@
       ]
     },
     {
+      "type": "sun.security.provider.SHA3$SHA256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "sun.security.provider.SHA3$SHA384",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA3$SHA512",
       "methods": [
         {
           "name": "<init>",
