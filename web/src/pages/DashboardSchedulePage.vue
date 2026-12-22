@@ -6,6 +6,7 @@ import ContributionHeatmap from '@/components/ContributionHeatmap.vue'
 import AlbumPanel from '@/components/AlbumPanel.vue'
 import CrontabList from '@/components/CrontabList.vue'
 import StarNoticeCard from '@/components/StarNoticeCard.vue'
+import UpdateNoticeCard from '@/components/UpdateNoticeCard.vue'
 
 const CronFormDialog = defineAsyncComponent(() => import('@/components/CronFormDialog.vue'))
 const ExecutionDialogs = defineAsyncComponent(() => import('@/components/ExecutionDialogs.vue'))
@@ -39,7 +40,7 @@ type CrontabHistoryDetail =
 const { accounts } = storeToRefs(accountsStore)
 const { albums, loaded: albumsLoaded } = storeToRefs(albumsStore)
 const { crontabs, loading: loadingCrons, loaded: cronsLoaded } = storeToRefs(crontabsStore)
-const { starNoticeDismissed } = storeToRefs(systemConfigStore)
+const { starNoticeDismissed, versionCheck } = storeToRefs(systemConfigStore)
 const { optimizeHeatmap } = storeToRefs(preferencesStore)
 
 const toast = useToast()
@@ -84,6 +85,18 @@ async function dismissStarNotice() {
     await systemConfigStore.dismissStarNotice()
   } catch (err) {
     console.error('关闭 Star 提示失败', err)
+  }
+}
+
+const showUpdateNotice = computed(
+  () => versionCheck.value?.updateAvailable === true && versionCheck.value?.noticeDismissed === false,
+)
+
+async function dismissUpdateNotice() {
+  try {
+    await systemConfigStore.dismissUpdateNotice()
+  } catch (err) {
+    console.error('关闭更新提示失败', err)
   }
 }
 
@@ -267,6 +280,7 @@ onMounted(async () => {
     console.error('获取时间线数据失败', err)
   })
   buildTimeZones()
+  systemConfigStore.fetchVersionCheck()
 })
 
 watch(albums, () => {
@@ -339,6 +353,13 @@ watch(showHistoryDetailsDialog, (visible) => {
     </div>
 
     <!-- Star notice -->
+    <UpdateNoticeCard
+      v-if="showUpdateNotice && versionCheck"
+      class="mt-6"
+      :latest="versionCheck.latest"
+      :release-url="versionCheck.releaseUrl"
+      @close="dismissUpdateNotice"
+    />
     <StarNoticeCard v-if="showStarNotice" class="mt-6" @close="dismissStarNotice" />
 
     <!-- Task list -->

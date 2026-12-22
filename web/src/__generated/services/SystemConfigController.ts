@@ -8,8 +8,10 @@ import type {
     SystemConfigInit, 
     SystemConfigNotifyConfigUpdate, 
     SystemConfigPasswordUpdate, 
-    SystemConfigUpdate, 
-    SystemInfoResponse
+    SystemConfigUpdate,
+    SystemInfoResponse,
+    VersionCheckResponse,
+    VersionNoticeDismissRequest
 } from '../model/static/';
 
 /**
@@ -40,6 +42,38 @@ export class SystemConfigController {
     > = async(options) => {
         let _uri = '/api/system-config/mount-path';
         return (await this.executor({uri: _uri, method: 'POST', body: options.body})) as Promise<MountPathCheckResponse>;
+    }
+
+    /**
+     * 检查是否有新版本可更新
+     *
+     * 查询 GitHub 最新正式发行版并与当前版本比较，返回是否有更新、最新版本号与发行页链接。
+     * noticeDismissed 表示用户已忽略对该最新版本的提示。
+     *
+     * @return VersionCheckResponse 版本检查结果
+     *
+     */
+    readonly checkVersion: () => Promise<
+        VersionCheckResponse
+    > = async() => {
+        let _uri = '/api/system-config/version-check';
+        return (await this.executor({uri: _uri, method: 'GET'})) as Promise<VersionCheckResponse>;
+    }
+
+    /**
+     * 忽略指定版本的更新提示
+     *
+     * 记录已忽略的版本号，之后不再对该版本提示；出现更高版本时会重新提示。
+     *
+     * @parameter {SystemConfigControllerOptions['dismissVersionNotice']} options
+     * - request 包含要忽略的版本号
+     *
+     */
+    readonly dismissVersionNotice: (options: SystemConfigControllerOptions['dismissVersionNotice']) => Promise<
+        void
+    > = async(options) => {
+        let _uri = '/api/system-config/version-notice/dismiss';
+        return (await this.executor({uri: _uri, method: 'POST', body: options.body})) as Promise<void>;
     }
     
     /**
@@ -259,6 +293,14 @@ export type SystemConfigControllerOptions = {
          * 
          */
         readonly body: SystemConfigNotifyConfigUpdate
-    }, 
-    'dismissStarNotice': {}
+    },
+    'dismissStarNotice': {},
+    'checkVersion': {},
+    'dismissVersionNotice': {
+        /**
+         * 包含要忽略的版本号
+         *
+         */
+        readonly body: VersionNoticeDismissRequest
+    }
 }

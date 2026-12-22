@@ -162,6 +162,11 @@ export default {
       goToGithub: '前往 GitHub',
       dismiss: '不再显示',
     },
+    updateNotice: {
+      message: '发现新版本 v{version}，建议更新以获得最新功能与修复',
+      goToRelease: '查看更新',
+      dismiss: '忽略此版本',
+    },
     list: {
       empty: '暂无计划任务',
     },

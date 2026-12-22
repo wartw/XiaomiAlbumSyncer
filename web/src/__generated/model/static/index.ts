@@ -38,4 +38,6 @@ export type {SystemConfigNotifyConfigUpdate} from './SystemConfigNotifyConfigUpd
 export type {SystemConfigPasswordUpdate} from './SystemConfigPasswordUpdate';
 export type {SystemConfigUpdate} from './SystemConfigUpdate';
 export type {SystemInfoResponse} from './SystemInfoResponse';
+export type {VersionCheckResponse} from './VersionCheckResponse';
+export type {VersionNoticeDismissRequest} from './VersionNoticeDismissRequest';
 export type {XiaomiAccountInput} from './XiaomiAccountInput';
