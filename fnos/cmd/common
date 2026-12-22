@@ -21,6 +21,7 @@ case "${TRIM_PKGVAR}" in
 esac
 
 COMPOSE_FILE="${TRIM_APPDEST}/docker/docker-compose.yaml"
+UI_CONFIG="${TRIM_APPDEST}/ui/config"
 PORT_SAVE="${TRIM_PKGVAR}/.port"
 # 容器内固定监听端口（Dockerfile EXPOSE 8080）
 CONTAINER_PORT=8080
@@ -61,6 +62,8 @@ apply_port() {
     [ -z "$port" ] && return 0
     [ -f "$COMPOSE_FILE" ] || return 0
     sed -i "s#\"[^\"]*:${CONTAINER_PORT}\"#\"${port}:${CONTAINER_PORT}\"#" "$COMPOSE_FILE"
+    # 桌面图标打开的端口需与实际端口一致
+    [ -f "$UI_CONFIG" ] && sed -i "s#\"port\": *\"[0-9]*\"#\"port\": \"${port}\"#" "$UI_CONFIG"
     echo "${port}" > "$PORT_SAVE"
     install_log "已设置 Web 端口为 ${port}"
 }

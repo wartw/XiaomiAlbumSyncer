@@ -6,12 +6,14 @@ import org.babyfish.jimmer.sql.ast.mutation.SaveMode
 import org.babyfish.jimmer.sql.kt.KSqlClient
 import org.babyfish.jimmer.sql.kt.ast.expression.desc
 import org.babyfish.jimmer.sql.kt.ast.expression.eq
+import org.noear.solon.annotation.Init
 import org.noear.solon.annotation.Managed
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.atomic.AtomicBoolean
@@ -31,6 +33,26 @@ class BackupService(
 ) {
     private val log = LoggerFactory.getLogger(BackupService::class.java)
     private val running = AtomicBoolean(false)
+
+    /** 启动时把上次进程中断遗留的 RUNNING 记录标为失败。 */
+    @Init
+    fun closeInterrupted() {
+        sql.createUpdate(BackupHistory::class) {
+            set(table.status, "FAILED")
+            set(table.finishedAt, Instant.now())
+            set(table.message, "备份被中断（应用已重启）")
+            where(table.status eq "RUNNING")
+        }.execute()
+    }
+
+    /** 手动触发前的检查，不满足时抛出可展示的原因。 */
+    fun requireReady() {
+        check(!running.get()) { "已有备份正在进行，请稍后再试" }
+        check(storedConfig().targets.any { it.enabled }) { "未配置已启用的备份目标" }
+    }
+
+    private fun storedConfig(): BackupConfig =
+        sql.findById(SystemConfig::class, SystemConfigService.CONFIG_ID)?.backupConfig ?: BackupConfig()
 
     /** 执行一次备份（对所有启用的目标）。返回每个目标的历史记录 id。 */
     fun runBackup(manual: Boolean): List<Long> {
@@ -183,23 +205,44 @@ class BackupService(
 
     /** 读取备份配置，secretAccessKey 以空串返回（不回传密钥给前端）。 */
     fun getMaskedConfig(): BackupConfig {
-        val config = sql.findById(SystemConfig::class, SystemConfigService.CONFIG_ID)?.backupConfig
-            ?: BackupConfig()
+        val config = storedConfig()
         return config.copy(targets = config.targets.map { it.copy(secretAccessKey = "") })
     }
 
-    /** 更新备份配置：某目标 secretAccessKey 为空时沿用已存储的同名目标密钥。 */
-    fun updateConfig(incoming: BackupConfig) {
-        val stored = sql.findById(SystemConfig::class, SystemConfigService.CONFIG_ID)?.backupConfig
-            ?: BackupConfig()
+    /** 更新备份配置：某目标 secretAccessKey 为空时沿用已存储的同名目标密钥。返回更新前的配置。 */
+    fun updateConfig(incoming: BackupConfig): BackupConfig {
+        val stored = storedConfig()
         val storedSecrets = stored.targets.associate { it.name to it.secretAccessKey }
         val merged = incoming.copy(targets = incoming.targets.map { t ->
             if (t.secretAccessKey.isBlank()) t.copy(secretAccessKey = storedSecrets[t.name] ?: "") else t
         })
+        validate(merged)
+        saveConfig(merged)
+        return stored
+    }
+
+    fun saveConfig(config: BackupConfig) {
         sql.createUpdate(SystemConfig::class) {
-            set(table.backupConfig, merged)
+            set(table.backupConfig, config)
             where(table.id eq SystemConfigService.CONFIG_ID)
         }.execute()
+    }
+
+    private fun validate(config: BackupConfig) {
+        require(config.targets.map { it.name.trim() }.toSet().size == config.targets.size) { "备份目标名称不能重复" }
+        config.targets.forEach {
+            require(it.name.isNotBlank()) { "备份目标名称不能为空" }
+            if (it.enabled) require(
+                it.bucket.isNotBlank() && it.region.isNotBlank() && it.accessKeyId.isNotBlank() && it.secretAccessKey.isNotBlank()
+            ) { "目标「${it.name}」的存储桶、区域或密钥未填写" }
+        }
+        if (config.enabled) {
+            require(!config.cron.isNullOrBlank()) { "启用定时备份时必须填写 cron" }
+            require(config.targets.any { it.enabled }) { "启用定时备份时至少需要一个已启用的目标" }
+        }
+        config.timeZone?.takeIf { it.isNotBlank() }?.let { zone ->
+            require(runCatching { ZoneId.of(zone) }.isSuccess) { "时区无效: $zone" }
+        }
     }
 
     fun listHistory(limit: Int): List<BackupHistory> {

@@ -171,6 +171,8 @@ class CrontabService(private val sql: KSqlClient) {
             where(table.crontabId eq history.crontab.id)
             where(table.id ne history.id)
             where(table.endTime ne null)
+            // 快照先于资产刷新落库；刷新未完成的执行不能作为基线，否则其变更会被永久跳过
+            where(table.fetchedAllAssets eq true)
             where(table.timelineSnapshot ne null)
             select(table.timelineSnapshot)
         }.limit(1).execute().firstOrNull() ?: emptyMap()
@@ -339,16 +341,24 @@ class CrontabService(private val sql: KSqlClient) {
             select(table.crontabHistoryId)
         }.execute().toSet()
 
+        // 只有正在运行的任务的最新一条才算运行中；应用重启等原因中断的执行没有 endTime，按出错展示
+        val runningHistoryIds = page.rows
+            .groupBy { it.crontab.id }
+            .filterKeys { taskScheduler.checkIsRunning(it) }
+            .values.map { rows -> rows.maxOf { it.id } }
+            .toSet()
+
         return Page(
             page.rows.map { h ->
+                val running = h.id in runningHistoryIds
                 CrontabRunSummary(
                     historyId = h.id,
                     crontabId = h.crontab.id,
                     crontabName = h.crontab.name,
                     startTime = h.startTime,
                     endTime = h.endTime,
-                    running = h.endTime == null,
-                    hasError = errorHistoryIds.contains(h.id),
+                    running = running,
+                    hasError = h.id in errorHistoryIds || (h.endTime == null && !running),
                     detailsCount = h.detailsCount
                 )
             },

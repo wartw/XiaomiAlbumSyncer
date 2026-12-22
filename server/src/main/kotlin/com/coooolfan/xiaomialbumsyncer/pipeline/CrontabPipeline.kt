@@ -137,12 +137,15 @@ class CrontabPipeline(
 
         crontabService.finishCrontabHistory(crontabHistory)
         runLog.info("下载与处理完成，成功 $success/$total")
+        if (success < total) runLog.error("${total - success} 个资产处理失败，下次执行会重试；具体原因见该次执行记录的资产明细")
 
         // 下载流程结束后，按配置删除本地已存在（且 SHA-1 一致）的云端副本。
         // 仅支持小米云；删除前逐个校验 SHA-1，默认移入回收站。失败不影响任务整体结果。
         if (crontab.config.deleteCloudAfterDownload && !media.isICloud(crontab.accountId)) {
             try {
                 var totalDeleted = 0
+                var totalFailed = 0
+                var totalSkipped = 0
                 crontab.albumIds.forEach { albumId ->
                     val result = cloudCleanupService.cleanup(
                         crontab.accountId,
@@ -150,8 +153,13 @@ class CrontabPipeline(
                         crontab.config.deleteCloudPermanent
                     )
                     totalDeleted += result.deleted
+                    totalFailed += result.failed
+                    totalSkipped += result.skipped
                 }
-                runLog.info("云端清理完成，共删除 $totalDeleted 个云端资产")
+                val summary = "云端清理完成，删除 $totalDeleted，失败 $totalFailed，跳过 $totalSkipped"
+                if (totalFailed > 0) runLog.error(summary)
+                else if (totalSkipped > 0) runLog.warn("$summary（本地文件缺失，或内容与云端不同，例如写入过 EXIF 时间）")
+                else runLog.info(summary)
             } catch (e: Exception) {
                 runLog.error("云端清理阶段发生异常，已跳过", e)
             }

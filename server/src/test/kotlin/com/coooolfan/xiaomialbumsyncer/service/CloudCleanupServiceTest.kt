@@ -89,6 +89,11 @@ class CloudCleanupServiceTest {
             assertEquals(3, result.skipped)
             assertEquals(false, result.permanent)
             assertEquals(listOf(10L to false), api.recycled)
+
+            // 再次清理：已删除的不再重复请求
+            assertEquals(0, service.cleanup(accountId, null, permanent = false).deleted)
+            assertEquals(3L, service.preview(accountId, null).total)
+            assertEquals(listOf(10L to false), api.recycled)
         }
     }
 
@@ -132,6 +137,38 @@ class CloudCleanupServiceTest {
             val service = CloudCleanupService(sql, RecordingXiaoMiApi(sql))
             assertThrows(IllegalArgumentException::class.java) { service.preview(accountId, null) }
             assertThrows(IllegalArgumentException::class.java) { service.cleanup(accountId, null, permanent = false) }
+        }
+    }
+
+    @Test
+    fun timelineBaselineIgnoresIncompleteRunsAndIsResetByCleanup(@TempDir dir: Path) {
+        val file = dir.resolve("a.jpg").also { it.writeText("bytes") }
+        withTestDb(dir) { sql, source ->
+            val accountId = insertAccount(sql, CloudProvider.XIAOMI)
+            val albumId = insertAlbum(sql, accountId)
+            val snapshot = """{"1":{"indexHash":"%s","dayCount":{"2026-01-01":3}}}"""
+            source.connection.use { c ->
+                c.createStatement().use { st ->
+                    st.executeUpdate("INSERT INTO crontab(id,name,config,description,enabled,account_id,sync_mode) VALUES(1,'t','{}','',0,$accountId,'TIMELINE')")
+                    fun history(id: Int, hash: String, fetched: Int) = st.executeUpdate(
+                        "INSERT INTO crontab_history(id,crontab_id,start_time,end_time,timeline_snapshot,fetched_all_assets) " +
+                            "VALUES($id,1,$id,$id,'${snapshot.format(hash)}',$fetched)"
+                    )
+                    history(1, "complete", 1)
+                    history(2, "aborted", 0)
+                    insertAsset(st, 30, "a.jpg", "IMAGE", albumId, sha1(file))
+                    insertDetail(st, 30, 30, file.toString(), completed = true)
+                }
+            }
+            val current = CrontabHistory {
+                id = 3
+                crontab { id = 1 }
+            }
+            val crontabs = CrontabService(sql)
+            assertEquals("complete", crontabs.getAlbumTimelinesHistory(current)[1L]?.indexHash)
+
+            CloudCleanupService(sql, RecordingXiaoMiApi(sql)).cleanup(accountId, null, permanent = false)
+            assertTrue(crontabs.getAlbumTimelinesHistory(current).isEmpty())
         }
     }
 

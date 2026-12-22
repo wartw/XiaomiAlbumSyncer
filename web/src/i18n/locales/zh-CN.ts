@@ -497,7 +497,7 @@ export default {
       exifTimeZoneHint: '用于写入 EXIF 的时区；仅在开启“填充 EXIF 时间”后生效。',
       deleteCloudAfterDownload: '下载后删除云端副本',
       deleteCloudAfterDownloadHint:
-        '每轮下载完成后，对本地已存在且 SHA-1 与云端一致的资产，删除其云端副本。仅支持小米云的图片/视频，录音不受影响。',
+        '每轮下载完成后，对本地已存在且 SHA-1 与云端一致的资产，删除其云端副本。仅支持小米云的图片/视频，录音不受影响。写入过 EXIF 时间的文件内容已改变，不会删除其云端副本。手机若开启了云相册同步，手机上的照片也可能一并删除。',
       deleteCloudPermanent: '彻底删除（不进回收站）',
       deleteCloudPermanentHint:
         '默认关闭：删除的资产进入云相册回收站，30 天内可在 i.mi.com 恢复。开启后将彻底删除，不可恢复，请谨慎使用。',

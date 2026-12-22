@@ -25,7 +25,7 @@ import javax.crypto.spec.SecretKeySpec
  * 上传用 UNSIGNED-PAYLOAD（HTTPS 下安全）以避免对大文件二次哈希。
  *
  * 不引入 AWS SDK：SDK 在 GraalVM 原生镜像下需要大量反射元数据，而 CI 无法在无真实
- * 凭证时自动采集；手写签名更可控，并以 AWS 官方向量单测验证。
+ * 凭证时自动采集；手写签名以 AWS 文档的完整请求示例单测验证。
  *
  * 签名要点：canonicalUri 与 canonicalQuery 直接取自实际发出的 URL（encodedPath /
  * encodedQuery），保证与 S3 端据以校验的内容完全一致。
@@ -105,8 +105,13 @@ class S3Client(
 
     // ---- SigV4 ----
 
-    private fun signedRequest(method: String, url: HttpUrl, body: RequestBody?, payloadHash: String): Request {
-        val now = Instant.now()
+    internal fun signedRequest(
+        method: String,
+        url: HttpUrl,
+        body: RequestBody?,
+        payloadHash: String,
+        now: Instant = Instant.now(),
+    ): Request {
         val amzDate = AMZ_DATE.format(now)
         val dateStamp = DATE_STAMP.format(now)
         val defaultPort = if (url.scheme == "https") 443 else 80
@@ -160,7 +165,7 @@ class S3Client(
 
     companion object {
         private const val UNSIGNED_PAYLOAD = "UNSIGNED-PAYLOAD"
-        private const val EMPTY_PAYLOAD_HASH =
+        internal const val EMPTY_PAYLOAD_HASH =
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         private val AMZ_DATE: DateTimeFormatter =
             DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)

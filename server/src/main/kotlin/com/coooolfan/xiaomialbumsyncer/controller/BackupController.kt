@@ -14,6 +14,7 @@ import org.noear.solon.annotation.Controller
 import org.noear.solon.annotation.Mapping
 import org.noear.solon.annotation.Param
 import org.noear.solon.core.handle.MethodType
+import org.slf4j.LoggerFactory
 import java.util.concurrent.Executor
 
 /**
@@ -29,6 +30,8 @@ class BackupController(
     private val thread: Executor
 ) {
 
+    private val log = LoggerFactory.getLogger(BackupController::class.java)
+
     /** 读取备份配置（密钥不回传，secretAccessKey 为空串） */
     @Api
     @Mapping("/config", method = [MethodType.GET])
@@ -40,8 +43,13 @@ class BackupController(
     @Mapping("/config", method = [MethodType.PUT])
     @SaCheckLogin
     fun updateConfig(@Body config: BackupConfig) {
-        backupService.updateConfig(config)
+        val previous = backupService.updateConfig(config)
         taskScheduler.initJobs()
+        if (config.enabled && !taskScheduler.backupScheduled) {
+            backupService.saveConfig(previous)
+            taskScheduler.initJobs()
+            throw IllegalArgumentException("cron 表达式无效: ${config.cron}")
+        }
     }
 
     /** 手动触发一次备份（异步执行，立即返回） */
@@ -49,8 +57,10 @@ class BackupController(
     @Mapping("/run", method = [MethodType.POST])
     @SaCheckLogin
     fun run() {
+        backupService.requireReady()
         thread.execute {
             runCatching { backupService.runBackup(manual = true) }
+                .onFailure { log.error("手动备份失败: {}", it.message, it) }
         }
     }
 

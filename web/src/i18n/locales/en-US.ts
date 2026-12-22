@@ -507,7 +507,7 @@ const messages: typeof zh = {
         'Time zone used when writing EXIF; only applies when "Fill EXIF time" is enabled.',
       deleteCloudAfterDownload: 'Delete cloud copy after download',
       deleteCloudAfterDownloadHint:
-        'After each download run, delete the cloud copy of assets that already exist locally and whose SHA-1 matches the cloud. Xiaomi Cloud photos/videos only; recordings are not affected.',
+        'After each download run, delete the cloud copy of assets that already exist locally and whose SHA-1 matches the cloud. Xiaomi Cloud photos/videos only; recordings are not affected. Files whose EXIF time was rewritten differ from the cloud and are kept there. If your phone syncs with the cloud album, the photos may be removed from the phone too.',
       deleteCloudPermanent: 'Delete permanently (skip Recycle Bin)',
       deleteCloudPermanentHint:
         'Off by default: deleted assets go to the cloud album Recycle Bin and can be restored within 30 days at i.mi.com. When on, assets are deleted permanently and cannot be recovered — use with caution.',

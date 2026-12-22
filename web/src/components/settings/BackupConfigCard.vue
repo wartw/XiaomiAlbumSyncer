@@ -95,8 +95,13 @@ async function save() {
     await api.backupController.updateConfig({ body: config })
     toast.add({ severity: 'success', summary: t('backup.toast.saved'), life: 2500 })
     await load()
-  } catch {
-    toast.add({ severity: 'error', summary: t('backup.toast.saveFailed'), life: 3000 })
+  } catch (err) {
+    toast.add({
+      severity: 'error',
+      summary: t('backup.toast.saveFailed'),
+      detail: (err as Error)?.message,
+      life: 8000,
+    })
   } finally {
     saving.value = false
   }
@@ -108,8 +113,13 @@ async function runNow() {
     await api.backupController.run()
     toast.add({ severity: 'success', summary: t('backup.toast.started'), life: 2500 })
     setTimeout(loadHistory, 1500)
-  } catch {
-    toast.add({ severity: 'error', summary: t('backup.toast.startFailed'), life: 3000 })
+  } catch (err) {
+    toast.add({
+      severity: 'error',
+      summary: t('backup.toast.startFailed'),
+      detail: (err as Error)?.message,
+      life: 8000,
+    })
   } finally {
     runningBackup.value = false
   }

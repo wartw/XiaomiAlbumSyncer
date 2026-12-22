@@ -25,6 +25,8 @@ class NativeImageRegister : RuntimeNativeRegistrar {
             com.coooolfan.xiaomialbumsyncer.icloud.ICloudAlbumKey::class.java,
             com.coooolfan.xiaomialbumsyncer.icloud.ICloudResourceKey::class.java,
             com.coooolfan.xiaomialbumsyncer.model.CrontabConfig::class.java,
+            com.coooolfan.xiaomialbumsyncer.model.BackupConfig::class.java,
+            com.coooolfan.xiaomialbumsyncer.model.BackupTarget::class.java,
         ).forEach { type ->
             metadata.registerReflection(type,
                 org.noear.solon.aot.hint.MemberCategory.INVOKE_DECLARED_CONSTRUCTORS,
