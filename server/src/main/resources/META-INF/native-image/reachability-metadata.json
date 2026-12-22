@@ -1196,6 +1196,18 @@
             "com.coooolfan.xiaomialbumsyncer.utils.SingleStagePatch",
             "com.coooolfan.xiaomialbumsyncer.pipeline.CrontabPipeline",
             "com.coooolfan.xiaomialbumsyncer.service.NotifyService",
+            "com.coooolfan.xiaomialbumsyncer.service.BackupService",
+            "java.util.concurrent.Executor"
+          ]
+        },
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.noear.solon.scheduling.scheduled.manager.IJobManager",
+            "org.babyfish.jimmer.sql.kt.KSqlClient",
+            "com.coooolfan.xiaomialbumsyncer.utils.SingleStagePatch",
+            "com.coooolfan.xiaomialbumsyncer.pipeline.CrontabPipeline",
+            "com.coooolfan.xiaomialbumsyncer.service.NotifyService",
             "java.util.concurrent.Executor"
           ]
         },
@@ -1765,6 +1777,27 @@
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.controller.AssetController$Companion"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.controller.BackupController",
+      "fields": [
+        {
+          "name": "BACKUP_HISTORY_FETCHER"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.coooolfan.xiaomialbumsyncer.service.BackupService",
+            "com.coooolfan.xiaomialbumsyncer.config.TaskScheduler",
+            "java.util.concurrent.Executor"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.controller.BackupController$Companion"
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.controller.CloudCleanupController",
@@ -3992,6 +4025,142 @@
       "allDeclaredFields": true
     },
     {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "boolean",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "boolean",
+            "java.lang.String",
+            "int",
+            "java.util.List"
+          ]
+        },
+        {
+          "name": "getCron",
+          "parameterTypes": []
+        },
+        {
+          "name": "getEnabled",
+          "parameterTypes": []
+        },
+        {
+          "name": "getIncludeDatabase",
+          "parameterTypes": []
+        },
+        {
+          "name": "getIncludeMedia",
+          "parameterTypes": []
+        },
+        {
+          "name": "getKeepLast",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMediaRoot",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTargets",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTimeZone",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistory"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistory$DefaultImpls"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraft"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraft$$",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ],
+      "methods": [
+        {
+          "name": "getType",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraft$$$DraftImpl"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraft$$$Impl"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraft$$$Implementor"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraft$$$Implementor$DefaultImpls"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraft$Builder"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraft$DefaultImpls"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryDraftKt"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryFetcherDsl"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryFetcherKt"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryProps"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryProps$BYTES_UPLOADED$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryProps$FILES_UPLOADED$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryProps$FINISHED_AT$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryProps$ID$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryProps$MANUAL$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryProps$MESSAGE$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryProps$STARTED_AT$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryProps$STATUS$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryProps$TARGET$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupHistoryPropsKt"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.BackupTarget"
+    },
+    {
       "type": "com.coooolfan.xiaomialbumsyncer.model.CloudProvider"
     },
     {
@@ -5833,6 +6002,9 @@
       "type": "com.coooolfan.xiaomialbumsyncer.model.SystemConfigProps$ASSETS_DATE_MAP_TIME_ZONE$1"
     },
     {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.SystemConfigProps$BACKUP_CONFIG$1"
+    },
+    {
       "type": "com.coooolfan.xiaomialbumsyncer.model.SystemConfigProps$EXIF_TOOL_PATH$1"
     },
     {
@@ -7041,6 +7213,24 @@
       ]
     },
     {
+      "type": "com.coooolfan.xiaomialbumsyncer.service.BackupService",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "org.babyfish.jimmer.sql.kt.KSqlClient",
+            "javax.sql.DataSource"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.service.BackupService$Companion"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.service.BackupService$MediaResult"
+    },
+    {
       "type": "com.coooolfan.xiaomialbumsyncer.service.CloudCleanupPreview"
     },
     {
@@ -7926,6 +8116,12 @@
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.utils.PercentOfKt"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.utils.S3Client"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.utils.S3Client$Companion"
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.utils.Sha1HelperKt"
