@@ -40,9 +40,9 @@ class S3Client(
     private val baseUrl: String = (endpoint?.trim()?.trimEnd('/').takeUnless { it.isNullOrEmpty() }
         ?: "https://s3.$region.amazonaws.com")
 
-    private fun objectUrl(bucket: String, key: String): HttpUrl {
-        val builder = baseUrl.toHttpUrl().newBuilder().addPathSegment(bucket)
-        key.split('/').filter { it.isNotEmpty() }.forEach { builder.addPathSegment(it) }
+    internal fun objectUrl(bucket: String, key: String): HttpUrl {
+        val builder = baseUrl.toHttpUrl().newBuilder().addEncodedPathSegment(uriEncode(bucket, true))
+        key.split('/').filter { it.isNotEmpty() }.forEach { builder.addEncodedPathSegment(uriEncode(it, true)) }
         return builder.build()
     }
 

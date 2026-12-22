@@ -38,6 +38,15 @@ class S3ClientTest {
     }
 
     @Test
+    fun objectUrlUsesAwsEncoding() {
+        val client = S3Client("auto", "https://example.com/", "ak", "sk")
+        assertEquals(
+            "/bucket/media/%E4%B8%AD%20a%2Bb%281%29.jpg",
+            client.objectUrl("bucket", "media/中 a+b(1).jpg").encodedPath,
+        )
+    }
+
+    @Test
     fun uriEncodeFollowsAwsRules() {
         assertEquals("a%20b/c", S3Client.uriEncode("a b/c", false))
         assertEquals("a%20b%2Fc", S3Client.uriEncode("a b/c", true))

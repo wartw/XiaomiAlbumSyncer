@@ -5,7 +5,7 @@ import com.coooolfan.xiaomialbumsyncer.utils.S3Client
 import org.babyfish.jimmer.sql.ast.mutation.SaveMode
 import org.babyfish.jimmer.sql.kt.KSqlClient
 import org.babyfish.jimmer.sql.kt.ast.expression.desc
-import org.noear.solon.annotation.Inject
+import org.babyfish.jimmer.sql.kt.ast.expression.eq
 import org.noear.solon.annotation.Managed
 import org.slf4j.LoggerFactory
 import java.io.File
@@ -31,9 +31,6 @@ class BackupService(
 ) {
     private val log = LoggerFactory.getLogger(BackupService::class.java)
     private val running = AtomicBoolean(false)
-
-    @Inject(value = $$"${solon.app.db}")
-    lateinit var dbPath: String
 
     /** 执行一次备份（对所有启用的目标）。返回每个目标的历史记录 id。 */
     fun runBackup(manual: Boolean): List<Long> {
@@ -65,17 +62,19 @@ class BackupService(
         var bytes = 0L
         try {
             val s3 = S3Client(target.region, target.endpoint, target.accessKeyId, target.secretAccessKey)
-            val prefix = target.prefix.trim('/')
+            // 前缀为空时对象直接位于桶根目录
+            val base = target.prefix.trim('/').let { if (it.isEmpty()) "" else "$it/" }
 
             if (includeDatabase) {
-                val (uploaded, size) = backupDatabase(s3, target.bucket, prefix, keepLast)
+                val (uploaded, size) = backupDatabase(s3, target.bucket, base, keepLast)
                 files += uploaded
                 bytes += size
             }
             if (includeMedia) {
-                val (uploaded, size) = backupMedia(s3, target.bucket, prefix, mediaRoot)
-                files += uploaded
-                bytes += size
+                val media = backupMedia(s3, target.bucket, base, mediaRoot)
+                files += media.files
+                bytes += media.bytes
+                check(media.failed == 0) { "${media.failed} 个媒体文件上传失败，首个错误: ${media.firstError}" }
             }
 
             finishHistory(historyId, "SUCCESS", "成功上传 $files 个文件，共 ${humanBytes(bytes)}", files, bytes)
@@ -89,7 +88,7 @@ class BackupService(
     }
 
     /** 数据库快照 → gzip → 上传，并按 keepLast 清理旧快照。返回 (上传文件数, 字节数)。 */
-    private fun backupDatabase(s3: S3Client, bucket: String, prefix: String, keepLast: Int): Pair<Int, Long> {
+    private fun backupDatabase(s3: S3Client, bucket: String, base: String, keepLast: Int): Pair<Int, Long> {
         val tmp = Files.createTempFile("xas-backup-", ".db")
         val gz = Files.createTempFile("xas-backup-", ".db.gz")
         try {
@@ -103,13 +102,14 @@ class BackupService(
             // gzip
             gzipFile(tmp, gz)
             val size = Files.size(gz)
+            val snapshotPrefix = "${base}db/xiaomialbumsyncer-"
             val stamp = TS.format(Instant.now())
-            val key = "$prefix/db/xiaomialbumsyncer-$stamp.db.gz"
+            val key = "$snapshotPrefix$stamp.db.gz"
             s3.putObject(bucket, key, gz.toFile(), "application/gzip")
 
             // 保留最近 keepLast 份
             if (keepLast > 0) {
-                val dbKeys = s3.listObjects(bucket, "$prefix/db/")
+                val dbKeys = s3.listObjects(bucket, snapshotPrefix)
                     .filter { it.endsWith(".db.gz") }
                     .sortedDescending()
                 dbKeys.drop(keepLast).forEach { old ->
@@ -124,21 +124,20 @@ class BackupService(
         }
     }
 
-    /** 增量镜像 mediaRoot 下所有文件（仅上传目标中不存在的）。返回 (上传文件数, 字节数)。 */
-    private fun backupMedia(s3: S3Client, bucket: String, prefix: String, mediaRoot: String): Pair<Int, Long> {
+    /** 增量镜像 mediaRoot 下所有文件（仅上传目标中不存在的），跳过下载中的临时文件。 */
+    private fun backupMedia(s3: S3Client, bucket: String, base: String, mediaRoot: String): MediaResult {
         val root = File(mediaRoot).absoluteFile
-        if (!root.isDirectory) {
-            log.warn("媒体根目录不存在，跳过媒体备份: {}", root)
-            return 0 to 0L
-        }
+        check(root.isDirectory) { "媒体目录不存在: $root" }
         val rootPath = root.toPath()
         var files = 0
         var bytes = 0L
+        var failed = 0
+        var firstError: String? = null
         Files.walk(rootPath).use { stream ->
-            stream.filter { it.isRegularFile() }.forEach { path ->
+            stream.filter { it.isRegularFile() && !it.fileName.toString().endsWith(".tmp") }.forEach { path ->
                 val rel = rootPath.relativize(path).toString().replace(File.separatorChar, '/')
                 if (rel.isBlank()) return@forEach
-                val key = "$prefix/media/$rel"
+                val key = "${base}media/$rel"
                 try {
                     if (!s3.objectExists(bucket, key)) {
                         s3.putObject(bucket, key, path.toFile(), contentTypeOf(rel))
@@ -146,12 +145,16 @@ class BackupService(
                         bytes += Files.size(path)
                     }
                 } catch (e: Exception) {
+                    failed++
+                    if (firstError == null) firstError = "$rel: ${e.message}"
                     log.warn("上传媒体失败 key={}: {}", key, e.message)
                 }
             }
         }
-        return files to bytes
+        return MediaResult(files, bytes, failed, firstError)
     }
+
+    private class MediaResult(val files: Int, val bytes: Long, val failed: Int, val firstError: String?)
 
     // ---- history ----
 
