@@ -2155,6 +2155,15 @@
           ]
         },
         {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.coooolfan.xiaomialbumsyncer.service.SystemConfigService",
+            "com.coooolfan.xiaomialbumsyncer.service.DebugService",
+            "com.coooolfan.xiaomialbumsyncer.service.MountPathService",
+            "com.coooolfan.xiaomialbumsyncer.service.VersionCheckService"
+          ]
+        },
+        {
           "name": "access$getNORMAL_SYSTEM_CONFIG$cp",
           "parameterTypes": []
         },
@@ -2327,6 +2336,12 @@
           ]
         }
       ]
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.controller.VersionCheckResponse"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.controller.VersionNoticeDismissRequest"
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.exception.AuthenticationException"
@@ -5726,6 +5741,9 @@
       "type": "com.coooolfan.xiaomialbumsyncer.model.SystemConfigDraft$Builder"
     },
     {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.SystemConfigDraft$DefaultImpls"
+    },
+    {
       "type": "com.coooolfan.xiaomialbumsyncer.model.SystemConfigDraftKt"
     },
     {
@@ -5760,6 +5778,9 @@
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.model.SystemConfigProps$STAR_NOTICE_DISMISSED$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.SystemConfigProps$UPDATE_NOTICE_DISMISSED_VERSION$1"
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.model.SystemConfigProps$USER_ID$1"
@@ -7690,6 +7711,24 @@
       "type": "com.coooolfan.xiaomialbumsyncer.service.SystemConfigService$Companion"
     },
     {
+      "type": "com.coooolfan.xiaomialbumsyncer.service.VersionCheckService",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.service.VersionCheckService$Companion"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.service.VersionCheckService$LatestRelease"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.service.VersionCheckService$VersionCheckResult"
+    },
+    {
       "type": "com.coooolfan.xiaomialbumsyncer.utils.AppVersion"
     },
     {
@@ -7890,6 +7929,9 @@
           ]
         }
       ]
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.utils.VersionCompare"
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.xiaomicloud.AlbumSyncInfo"

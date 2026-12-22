@@ -50,6 +50,7 @@ class SystemConfigService(
                 passTokenExpiredBody = null
             )
             starNoticeDismissed = false
+            updateNoticeDismissedVersion = ""
         }, SaveMode.INSERT_ONLY).execute()
     }
 
@@ -130,6 +131,19 @@ class SystemConfigService(
     fun dismissStarNotice() {
         sql.executeUpdate(SystemConfig::class) {
             set(table.starNoticeDismissed, true)
+            where(table.id eq CONFIG_ID)
+        }
+    }
+
+    /** 当前已忽略更新提示的版本号。 */
+    fun getUpdateNoticeDismissedVersion(): String {
+        return sql.findOneById(SystemConfig::class, CONFIG_ID).updateNoticeDismissedVersion
+    }
+
+    /** 忽略指定版本的更新提示。 */
+    fun dismissUpdateNotice(version: String) {
+        sql.executeUpdate(SystemConfig::class) {
+            set(table.updateNoticeDismissedVersion, version.trim())
             where(table.id eq CONFIG_ID)
         }
     }

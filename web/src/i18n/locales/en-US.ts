@@ -147,6 +147,11 @@ const messages: typeof zh = {
       goToGithub: 'Go to GitHub',
       dismiss: "Don't show again",
     },
+    updateNotice: {
+      message: 'A new version v{version} is available. Update to get the latest features and fixes.',
+      goToRelease: 'View update',
+      dismiss: 'Dismiss this version',
+    },
     list: {
       empty: 'No scheduled tasks yet',
     },
