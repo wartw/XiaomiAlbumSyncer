@@ -30,7 +30,7 @@ async function fetchRuns() {
   loadingRuns.value = true
   try {
     const page = await api.crontabController.listRunSummaries({ pageIndex: 0, pageSize: 50 })
-    runs.value = page.rows
+    runs.value = [...page.rows]
     if (selectedId.value === null && runs.value.length > 0) {
       selectedId.value = runs.value[0].historyId
     }
@@ -45,6 +45,8 @@ async function fetchLogs(historyId: number, incremental: boolean) {
   const afterId = incremental && logs.value.length > 0 ? logs.value[logs.value.length - 1].id : 0
   try {
     const rows = await api.crontabController.listRunLogs({ id: historyId, afterId, limit: 1000 })
+    // 请求期间可能已切换到其他执行记录
+    if (selectedId.value !== historyId) return
     if (incremental) {
       if (rows.length > 0) logs.value = [...logs.value, ...rows]
     } else {
@@ -81,12 +83,20 @@ watch(
         await fetchLogs(id, true)
         // 刷新该次执行的状态，运行结束则停止轮询
         await fetchRuns()
-        if (!selectedRun.value?.running) stopPoll()
+        if (selectedId.value === id && !selectedRun.value?.running) {
+          stopPoll()
+          await fetchLogs(id, true)
+        }
       }, 2500)
     }
   },
   { immediate: false },
 )
+
+async function refresh() {
+  await fetchRuns()
+  if (selectedId.value !== null) await fetchLogs(selectedId.value, false)
+}
 
 onMounted(fetchRuns)
 onUnmounted(stopPoll)
@@ -119,7 +129,7 @@ function levelClass(level: string) {
         severity="secondary"
         outlined
         :loading="loadingRuns"
-        @click="fetchRuns"
+        @click="refresh"
       />
     </div>
 
