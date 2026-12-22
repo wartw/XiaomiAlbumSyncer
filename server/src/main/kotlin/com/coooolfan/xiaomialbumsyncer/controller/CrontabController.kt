@@ -3,6 +3,7 @@ package com.coooolfan.xiaomialbumsyncer.controller
 import cn.dev33.satoken.annotation.SaCheckLogin
 import com.coooolfan.xiaomialbumsyncer.model.Crontab
 import com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryDetail
+import com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLog
 import com.coooolfan.xiaomialbumsyncer.model.by
 import com.coooolfan.xiaomialbumsyncer.model.dto.CrontabCreateInput
 import com.coooolfan.xiaomialbumsyncer.model.dto.CrontabUpdateInput
@@ -245,6 +246,37 @@ class CrontabController(private val service: CrontabService) {
         return service.listCrontabHistoryGroups(crontabId, pageIndex ?: 0, pageSize ?: 10)
     }
 
+    /**
+     * 任务日志：最近的执行记录汇总（跨所有任务），用于「任务日志」页面列表
+     *
+     * @api GET /api/crontab/run-logs
+     * @permission 需要登录认证
+     */
+    @Api
+    @Mapping("/run-logs", method = [MethodType.GET])
+    fun listRunSummaries(
+        @Param pageIndex: Int?,
+        @Param pageSize: Int?
+    ): Page<CrontabRunSummary> {
+        return service.listRunSummaries(pageIndex ?: 0, pageSize ?: 20)
+    }
+
+    /**
+     * 任务日志：读取某次执行的日志行；afterId>0 时仅返回其后的新增行，用于执行中增量轮询
+     *
+     * @api GET /api/crontab/history/{id}/logs
+     * @permission 需要登录认证
+     */
+    @Api
+    @Mapping("/history/{id}/logs", method = [MethodType.GET])
+    fun listRunLogs(
+        @Path id: Long,
+        @Param afterId: Long?,
+        @Param limit: Int?
+    ): List<@FetchBy("CRONTAB_HISTORY_LOG_FETCHER") CrontabHistoryLog> {
+        return service.listRunLogs(id, afterId ?: 0, (limit ?: 500).coerceIn(1, 2000))
+    }
+
     companion object {
         private val DEFAULT_CRONTAB = newFetcher(Crontab::class).by {
             allScalarFields()
@@ -278,6 +310,10 @@ class CrontabController(private val service: CrontabService) {
                     name()
                 }
             }
+        }
+
+        val CRONTAB_HISTORY_LOG_FETCHER = newFetcher(CrontabHistoryLog::class).by {
+            allScalarFields()
         }
     }
 }
@@ -316,4 +352,27 @@ data class CrontabCurrentStats(
     val sha1VerifiedCount: Long? = null,
     val exifFilledCount: Long? = null,
     val fsTimeUpdatedCount: Long? = null
+)
+
+/**
+ * 任务日志页面的一次执行记录汇总
+ *
+ * @property historyId 执行历史 ID
+ * @property crontabId 所属定时任务 ID
+ * @property crontabName 所属定时任务名称
+ * @property startTime 开始时间
+ * @property endTime 结束时间（进行中为 null）
+ * @property running 是否仍在运行
+ * @property hasError 本次执行是否记录了 ERROR 级别日志
+ * @property detailsCount 本次执行的资产明细总数
+ */
+data class CrontabRunSummary(
+    val historyId: Long,
+    val crontabId: Long,
+    val crontabName: String,
+    val startTime: Instant,
+    val endTime: Instant?,
+    val running: Boolean,
+    val hasError: Boolean,
+    val detailsCount: Long
 )

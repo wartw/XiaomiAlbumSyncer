@@ -1907,6 +1907,9 @@
       "type": "com.coooolfan.xiaomialbumsyncer.controller.CrontabHistoryGroup"
     },
     {
+      "type": "com.coooolfan.xiaomialbumsyncer.controller.CrontabRunSummary"
+    },
+    {
       "type": "com.coooolfan.xiaomialbumsyncer.controller.ICloudController",
       "methods": [
         {
@@ -5034,6 +5037,77 @@
       "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryFetcherKt"
     },
     {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLog"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLog$DefaultImpls"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraft"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraft$$",
+      "fields": [
+        {
+          "name": "INSTANCE"
+        }
+      ],
+      "methods": [
+        {
+          "name": "getType",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraft$$$DraftImpl"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraft$$$Impl"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraft$$$Implementor"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraft$$$Implementor$DefaultImpls"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraft$Builder"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraft$DefaultImpls"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogDraftKt"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogFetcherDsl"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogFetcherKt"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogProps"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogProps$CREATED_AT$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogProps$CRONTAB_HISTORY$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogProps$ID$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogProps$LEVEL$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogProps$MESSAGE$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryLogPropsKt"
+    },
+    {
       "type": "com.coooolfan.xiaomialbumsyncer.model.CrontabHistoryProps"
     },
     {
@@ -6560,6 +6634,9 @@
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.pipeline.CrontabPipeline$processStage$3$1"
+    },
+    {
+      "type": "com.coooolfan.xiaomialbumsyncer.pipeline.RunLogger"
     },
     {
       "type": "com.coooolfan.xiaomialbumsyncer.pipeline.stages.DownloadStage",

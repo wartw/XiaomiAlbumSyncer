@@ -1,10 +1,11 @@
 import type {Executor} from '../';
-import type {CrontabDto, CrontabHistoryDetailDto} from '../model/dto/';
+import type {CrontabDto, CrontabHistoryDetailDto, CrontabHistoryLogDto} from '../model/dto/';
 import type {
-    CrontabCreateInput, 
-    CrontabCurrentStats, 
-    CrontabHistoryGroup, 
-    CrontabUpdateInput, 
+    CrontabCreateInput,
+    CrontabCurrentStats,
+    CrontabHistoryGroup,
+    CrontabRunSummary,
+    CrontabUpdateInput,
     Page
 } from '../model/static/';
 
@@ -196,6 +197,62 @@ export class CrontabController {
      * @return Page<CrontabHistoryGroup> 折叠后的历史分组分页数据
      * 
      */
+    /**
+     * 任务日志：读取某次执行的日志行；afterId>0 时仅返回其后的新增行，用于执行中增量轮询
+     *
+     */
+    readonly listRunLogs: (options: CrontabControllerOptions['listRunLogs']) => Promise<
+        ReadonlyArray<CrontabHistoryLogDto['CrontabController/CRONTAB_HISTORY_LOG_FETCHER']>
+    > = async(options) => {
+        let _uri = '/api/crontab/history/';
+        _uri += encodeURIComponent(options.id);
+        _uri += '/logs';
+        let _separator = _uri.indexOf('?') === -1 ? '?' : '&';
+        let _value: any = undefined;
+        _value = options.afterId;
+        if (_value !== undefined && _value !== null) {
+            _uri += _separator
+            _uri += 'afterId='
+            _uri += encodeURIComponent(_value);
+            _separator = '&';
+        }
+        _value = options.limit;
+        if (_value !== undefined && _value !== null) {
+            _uri += _separator
+            _uri += 'limit='
+            _uri += encodeURIComponent(_value);
+            _separator = '&';
+        }
+        return (await this.executor({uri: _uri, method: 'GET'})) as Promise<ReadonlyArray<CrontabHistoryLogDto['CrontabController/CRONTAB_HISTORY_LOG_FETCHER']>>;
+    }
+
+    /**
+     * 任务日志：最近的执行记录汇总（跨所有任务）
+     *
+     */
+    readonly listRunSummaries: (options: CrontabControllerOptions['listRunSummaries']) => Promise<
+        Page<CrontabRunSummary>
+    > = async(options) => {
+        let _uri = '/api/crontab/run-logs';
+        let _separator = _uri.indexOf('?') === -1 ? '?' : '&';
+        let _value: any = undefined;
+        _value = options.pageIndex;
+        if (_value !== undefined && _value !== null) {
+            _uri += _separator
+            _uri += 'pageIndex='
+            _uri += encodeURIComponent(_value);
+            _separator = '&';
+        }
+        _value = options.pageSize;
+        if (_value !== undefined && _value !== null) {
+            _uri += _separator
+            _uri += 'pageSize='
+            _uri += encodeURIComponent(_value);
+            _separator = '&';
+        }
+        return (await this.executor({uri: _uri, method: 'GET'})) as Promise<Page<CrontabRunSummary>>;
+    }
+
     readonly listCrontabHistoryGroups: (options: CrontabControllerOptions['listCrontabHistoryGroups']) => Promise<
         Page<CrontabHistoryGroup>
     > = async(options) => {
@@ -327,14 +384,23 @@ export type CrontabControllerOptions = {
         /**
          * 定时任务ID
          */
-        readonly crontabId: number, 
+        readonly crontabId: number,
         /**
          * 页码，默认 0
          */
-        readonly pageIndex: number, 
+        readonly pageIndex: number,
         /**
          * 分页大小，默认 10
          */
         readonly pageSize: number
+    },
+    'listRunLogs': {
+        readonly id: number,
+        readonly afterId?: number | undefined,
+        readonly limit?: number | undefined
+    },
+    'listRunSummaries': {
+        readonly pageIndex?: number | undefined,
+        readonly pageSize?: number | undefined
     }
 }

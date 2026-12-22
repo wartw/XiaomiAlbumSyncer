@@ -11,6 +11,7 @@ export type {CrontabConfig} from './CrontabConfig';
 export type {CrontabCreateInput} from './CrontabCreateInput';
 export type {CrontabCurrentStats} from './CrontabCurrentStats';
 export type {CrontabHistoryGroup} from './CrontabHistoryGroup';
+export type {CrontabRunSummary} from './CrontabRunSummary';
 export type {CrontabUpdateInput} from './CrontabUpdateInput';
 export type {HasPasskeysResponse} from './HasPasskeysResponse';
 export type {ICloudAccountStatus} from './ICloudAccountStatus';

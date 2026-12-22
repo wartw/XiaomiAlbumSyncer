@@ -50,6 +50,7 @@ const messages: typeof zh = {
       auth: 'Sign In / Sign Up',
       settings: 'Settings',
       schedule: 'Schedules',
+      logs: 'Task Logs',
     },
   },
   appearance: {
@@ -99,7 +100,7 @@ const messages: typeof zh = {
   },
   backup: {
     title: 'Backup to S3 / R2',
-    description: 'Incrementally back up the database snapshot and downloaded media to AWS S3 or Cloudflare R2 (S3-compatible). Secret keys stay on this host and are never sent back to the UI.',
+    description: 'Incrementally back up the database snapshot and downloaded media to AWS S3 or Cloudflare R2 (S3-compatible). Database backups are unencrypted and contain account credentials and storage keys, so always use a private bucket.',
     runNow: 'Back up now',
     enableScheduled: 'Enable scheduled backup',
     includeDatabase: 'Back up database',
@@ -131,9 +132,26 @@ const messages: typeof zh = {
       startFailed: 'Failed to start backup',
     },
   },
+  taskLogs: {
+    title: 'Task Logs',
+    subtitle: 'See the status and key logs of every run (including manual ones) — no need to SSH into the host to read log files',
+    refresh: 'Refresh',
+    runList: 'Runs',
+    empty: 'No runs yet',
+    statusRunning: 'Running',
+    statusDone: 'Completed',
+    statusError: 'Has errors',
+    assets: 'assets',
+    selectRun: 'Select a run on the left to view its log',
+    logEmpty: 'No log entries for this run yet',
+    startedAt: 'Started',
+    endedAt: 'Ended',
+    live: 'Live updating',
+  },
   nav: {
     console: 'Console',
     schedule: 'Schedules',
+    logs: 'Task Logs',
     settings: 'Settings',
     logout: 'Sign out',
     groups: {

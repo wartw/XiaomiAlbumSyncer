@@ -48,6 +48,7 @@ export default {
       auth: '登录 / 注册',
       settings: '设置',
       schedule: '计划',
+      logs: '任务日志',
     },
   },
   appearance: {
@@ -97,7 +98,7 @@ export default {
   },
   backup: {
     title: '备份到 S3 / R2',
-    description: '将数据库快照与已下载媒体增量备份到 AWS S3 或 Cloudflare R2（S3 兼容）。密钥仅保存在本机，不会回传到界面。',
+    description: '将数据库快照与已下载媒体增量备份到 AWS S3 或 Cloudflare R2（S3 兼容）。数据库备份未加密，且包含账号登录凭证与存储密钥，请务必使用私有存储桶。',
     runNow: '立即备份',
     enableScheduled: '启用定时备份',
     includeDatabase: '备份数据库',
@@ -129,9 +130,26 @@ export default {
       startFailed: '启动备份失败',
     },
   },
+  taskLogs: {
+    title: '任务日志',
+    subtitle: '查看每次执行（含手动执行）的状态与关键日志，无需登录主机翻看日志文件',
+    refresh: '刷新',
+    runList: '执行记录',
+    empty: '暂无执行记录',
+    statusRunning: '运行中',
+    statusDone: '已完成',
+    statusError: '有错误',
+    assets: '资产',
+    selectRun: '选择左侧的一次执行以查看日志',
+    logEmpty: '本次执行暂无日志',
+    startedAt: '开始',
+    endedAt: '结束',
+    live: '实时更新中',
+  },
   nav: {
     console: '控制台',
     schedule: '计划任务',
+    logs: '任务日志',
     settings: '设置',
     logout: '退出登录',
     groups: {
