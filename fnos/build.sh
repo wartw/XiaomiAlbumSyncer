@@ -32,6 +32,8 @@ cp "$SCRIPT_DIR/docker/docker-compose.yaml" "$APP_SRC/docker/"
 # 将 compose 中的 ${VERSION} 固化为实际版本；${TRIM_SERVICE_PORT}/${TRIM_PKGVAR} 保留给运行时。
 sed -i "s/\${VERSION}/${VERSION}/g" "$APP_SRC/docker/docker-compose.yaml"
 cp -a "$SCRIPT_DIR/ui" "$APP_SRC/ui"
+# 桌面大图标由 ICON_256 生成，避免仓库里存重复文件。
+cp "$SCRIPT_DIR/ICON_256.PNG" "$APP_SRC/ui/images/256.png"
 ( cd "$APP_SRC" && tar -czf "$WORK_DIR/app.tgz" docker ui )
 
 CHECKSUM="$(md5sum "$WORK_DIR/app.tgz" | cut -d' ' -f1)"
@@ -43,12 +45,10 @@ cp "$WORK_DIR/app.tgz" "$PKG/app.tgz"
 cp -a "$SCRIPT_DIR/cmd" "$PKG/cmd"
 cp -a "$SCRIPT_DIR/config" "$PKG/config"
 cp -a "$SCRIPT_DIR/wizard" "$PKG/wizard"
-cp -a "$SCRIPT_DIR/ui" "$PKG/ui"
+cp -a "$APP_SRC/ui" "$PKG/ui"
 cp "$SCRIPT_DIR"/*.sc "$PKG/" 2>/dev/null || true
 cp "$SCRIPT_DIR/ICON.PNG" "$PKG/ICON.PNG"
 cp "$SCRIPT_DIR/ICON_256.PNG" "$PKG/ICON_256.PNG"
-# 桌面大图标由 ICON_256 生成，避免仓库里存重复文件。
-cp "$SCRIPT_DIR/ICON_256.PNG" "$PKG/ui/images/256.png"
 chmod +x "$PKG"/cmd/* 2>/dev/null || true
 
 # 3. 生成 manifest（固化 version / platform / checksum）。

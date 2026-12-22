@@ -255,8 +255,8 @@ class CrontabController(private val service: CrontabService) {
     @Api
     @Mapping("/run-logs", method = [MethodType.GET])
     fun listRunSummaries(
-        @Param pageIndex: Int?,
-        @Param pageSize: Int?
+        @Param(required = false) pageIndex: Int?,
+        @Param(required = false) pageSize: Int?
     ): Page<CrontabRunSummary> {
         return service.listRunSummaries(pageIndex ?: 0, pageSize ?: 20)
     }
@@ -271,8 +271,8 @@ class CrontabController(private val service: CrontabService) {
     @Mapping("/history/{id}/logs", method = [MethodType.GET])
     fun listRunLogs(
         @Path id: Long,
-        @Param afterId: Long?,
-        @Param limit: Int?
+        @Param(required = false) afterId: Long?,
+        @Param(required = false) limit: Int?
     ): List<@FetchBy("CRONTAB_HISTORY_LOG_FETCHER") CrontabHistoryLog> {
         return service.listRunLogs(id, afterId ?: 0, (limit ?: 500).coerceIn(1, 2000))
     }

@@ -35,6 +35,11 @@ class TaskScheduler(
 ) {
 
     private val log = LoggerFactory.getLogger(this.javaClass)
+    /** 定时备份是否已成功注册，供保存配置时反馈无效的 cron 或时区。 */
+    @Volatile
+    var backupScheduled: Boolean = false
+        private set
+
     private val runningCrontabs: MutableSet<Long> = Collections.synchronizedSet(mutableSetOf())
 
     /** 初始化并注册所有启用的定时任务
@@ -76,6 +81,7 @@ class TaskScheduler(
         log.info("载入定时任务完成，共注册 ${registeredJobs.size} 个任务")
 
         // S3/R2 定时备份
+        backupScheduled = false
         val backupConfig = sql.findById(SystemConfig::class, CONFIG_ID)?.backupConfig
         if (backupConfig != null && backupConfig.enabled && !backupConfig.cron.isNullOrBlank() &&
             backupConfig.targets.any { it.enabled }
@@ -91,12 +97,11 @@ class TaskScheduler(
                         log.error("定时备份失败: {}", e.message, e)
                     }
                 }
+                backupScheduled = true
                 log.info("S3 备份定时任务已注册，cron={}", backupConfig.cron)
-            } catch (e: IllegalArgumentException) {
-                if (e.cause is ParseException)
-                    log.error("S3 备份的 cron 表达式解析失败，已跳过注册，描述: ${e.message}. ${e.cause?.message}")
-                else
-                    throw e
+            } catch (e: Exception) {
+                // 备份配置有误不应影响应用启动与其他任务
+                log.error("S3 备份的 cron 或时区无效，已跳过注册: {}", e.message, e)
             }
         }
 

@@ -183,6 +183,7 @@ class ApiE2eSuite {
 
         executeMcpWorkflow(api, crontabId, historyId)
 
+        assertRunLogs(api)
         api.delete("/api/crontab/$crontabId/histories").expect(200)
         val historiesAfterClear = api.json(api.get("/api/crontab").expect(200))
             .first { it.path("id").asLong() == crontabId }
@@ -232,6 +233,9 @@ class ApiE2eSuite {
             baseConfig = config,
         )
 
+        executeCloudCleanupAndVersionWorkflow(api, accountId)
+        executeBackupWorkflow(api, workDir)
+
         val icloudAccountId = executeICloudWorkflow(api, mock, workDir, config)
         api.delete("/api/account/$accountId").expect(200)
         api.post(
@@ -241,6 +245,92 @@ class ApiE2eSuite {
         api.delete("/api/token").expect(200)
         api.get("/api/account").expect(401)
         return icloudAccountId
+    }
+
+    private fun executeCloudCleanupAndVersionWorkflow(api: ApiClient, accountId: Long) {
+        // 不存在的相册：覆盖接口与序列化而不触发云端删除
+        val preview = api.json(api.get("/api/cloud-cleanup/$accountId/preview?albumId=999999").expect(200))
+        assertEquals(0, preview.path("total").asInt(-1))
+        val cleanup = api.json(
+            api.post("/api/cloud-cleanup/$accountId/execute", mapOf("albumId" to 999999, "permanent" to false)).expect(200)
+        )
+        assertEquals(0, cleanup.path("deleted").asInt(-1))
+
+        // 能否访问 GitHub 取决于环境，只校验接口可用
+        assertTrue(api.json(api.get("/api/system-config/version-check").expect(200)).has("updateAvailable"))
+        api.post("/api/system-config/version-notice/dismiss", mapOf("version" to "0.0.1")).expect(200)
+    }
+
+    private fun assertRunLogs(api: ApiClient) {
+        val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
+        var runs = api.json(api.get("/api/crontab/run-logs?pageIndex=0&pageSize=50").expect(200)).path("rows")
+        while (runs.any { it.path("running").asBoolean() } && System.nanoTime() < deadline) {
+            Thread.sleep(100)
+            runs = api.json(api.get("/api/crontab/run-logs?pageIndex=0&pageSize=50").expect(200)).path("rows")
+        }
+        assertTrue(runs.size() > 0)
+        assertFalse(runs.any { it.path("running").asBoolean() })
+        val logs = api.json(api.get("/api/crontab/history/${runs.first().path("historyId").asLong()}/logs").expect(200))
+        assertTrue(logs.any { it.path("level").asText() == "INFO" && it.path("message").asText().isNotBlank() })
+    }
+
+    private fun executeBackupWorkflow(api: ApiClient, workDir: Path) {
+        api.post("/api/backup/run").expect(500)
+
+        val mediaName = "中 a+b(1).jpg"
+        val media = workDir.resolve("backup-media/相册").also { Files.createDirectories(it) }
+        Files.writeString(media.resolve(mediaName), "media-bytes")
+        Files.writeString(media.resolve("partial.jpg.1.tmp"), "partial")
+
+        S3Stub().use { s3 ->
+            val target = mapOf(
+                "name" to "stub", "endpoint" to s3.endpoint, "region" to "auto", "bucket" to "bucket",
+                "accessKeyId" to "ak", "secretAccessKey" to "sk", "prefix" to "xas", "enabled" to true,
+            )
+            val config = mapOf(
+                "enabled" to true, "cron" to "0 0 3 1 1 ?", "timeZone" to "Asia/Shanghai",
+                "includeDatabase" to true, "includeMedia" to true, "mediaRoot" to "./backup-media",
+                "keepLast" to 1, "targets" to listOf(target),
+            )
+            api.put("/api/backup/config", config).expect(200)
+            val saved = api.json(api.get("/api/backup/config").expect(200))
+            assertEquals("", saved.path("targets").first().path("secretAccessKey").asText())
+
+            // 无效配置被拒绝且不覆盖原配置；密钥留空则沿用
+            api.put("/api/backup/config", config + ("cron" to "not-a-cron")).expect(500)
+            api.put("/api/backup/config", config + ("timeZone" to "Nowhere/Invalid")).expect(500)
+            api.put("/api/backup/config", config + ("targets" to listOf(target + ("secretAccessKey" to "")))).expect(200)
+
+            assertEquals("SUCCESS", runBackup(api, 1).path("status").asText())
+            Thread.sleep(1100) // 快照名精确到秒
+            val second = runBackup(api, 2)
+            assertEquals("SUCCESS", second.path("status").asText())
+            assertEquals(1, second.path("filesUploaded").asInt(), "已存在的媒体不应重复上传")
+
+            assertTrue(s3.objects.containsKey("/bucket/xas/media/相册/$mediaName"))
+            assertFalse(s3.objects.keys.any { it.endsWith(".tmp") })
+            val snapshots = s3.objects.filterKeys { it.startsWith("/bucket/xas/db/") }
+            assertEquals(1, snapshots.size, "应只保留最近一份快照")
+            val database = java.util.zip.GZIPInputStream(snapshots.values.first().inputStream()).use { it.readBytes() }
+            assertTrue(String(database, 0, 15, Charsets.US_ASCII) == "SQLite format 3")
+        }
+
+        // 目标不可达时必须记为失败
+        assertEquals("FAILED", runBackup(api, 3).path("status").asText())
+    }
+
+    private fun runBackup(api: ApiClient, expectedCount: Int): JsonNode {
+        api.post("/api/backup/run").expect(200)
+        val deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos()
+        while (System.nanoTime() < deadline) {
+            val history = api.json(api.get("/api/backup/history?limit=10").expect(200))
+            if (history.size() == expectedCount && history.first().path("status").asText() != "RUNNING") {
+                Thread.sleep(200) // 等待运行标记释放
+                return history.first()
+            }
+            Thread.sleep(100)
+        }
+        error("等待备份完成超时")
     }
 
     /**

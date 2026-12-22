@@ -3,14 +3,17 @@ package com.coooolfan.xiaomialbumsyncer.service
 import com.coooolfan.xiaomialbumsyncer.model.*
 import com.coooolfan.xiaomialbumsyncer.utils.verifyFileSha1
 import com.coooolfan.xiaomialbumsyncer.xiaomicloud.XiaoMiApi
+import org.babyfish.jimmer.sql.ast.mutation.SaveMode
 import org.babyfish.jimmer.sql.kt.KSqlClient
 import org.babyfish.jimmer.sql.kt.ast.expression.asc
 import org.babyfish.jimmer.sql.kt.ast.expression.eq
 import org.babyfish.jimmer.sql.kt.ast.expression.gt
 import org.babyfish.jimmer.sql.kt.ast.expression.ne
+import org.babyfish.jimmer.sql.kt.ast.expression.notExists
 import org.babyfish.jimmer.sql.kt.ast.expression.valueIn
 import org.noear.solon.annotation.Managed
 import org.slf4j.LoggerFactory
+import java.time.Instant
 import kotlin.io.path.Path
 
 /**
@@ -61,7 +64,7 @@ class CloudCleanupService(
                 return@forEachDownloadedAsset
             }
             val ok = try {
-                api.recycleGalleryAsset(accountId, asset, permanent)
+                api.recycleGalleryAsset(accountId, asset, permanent).also { if (it) markDeleted(asset.id) }
             } catch (e: Exception) {
                 log.error("删除云端资产 {} 时发生异常", asset.id, e)
                 false
@@ -69,11 +72,36 @@ class CloudCleanupService(
             if (ok) deleted++ else failed++
         }
 
+        if (deleted > 0) invalidateTimelineBaseline(accountId)
+
         log.info(
             "云端清理完成 account={} album={} permanent={} 删除={} 失败={} 跳过={}",
             accountId, albumId, permanent, deleted, failed, skipped
         )
         return CloudCleanupResult(deleted = deleted, failed = failed, skipped = skipped, permanent = permanent)
+    }
+
+    private fun markDeleted(assetId: Long) {
+        sql.saveCommand(AssetCloudDeletion {
+            asset { id = assetId }
+            deletedAt = Instant.now()
+        }, SaveMode.INSERT_ONLY).execute()
+    }
+
+    /**
+     * 时间线对比只看每日数量的增长。云端数量因清理而减少后，旧快照会掩盖同一天新增的资产，
+     * 因此清空该账号的快照，让下一轮时间线任务执行完整刷新。
+     */
+    private fun invalidateTimelineBaseline(accountId: Long) {
+        val crontabIds = sql.executeQuery(Crontab::class) {
+            where(table.accountId eq accountId)
+            select(table.id)
+        }
+        if (crontabIds.isEmpty()) return
+        sql.executeUpdate(CrontabHistory::class) {
+            set(table.timelineSnapshot, emptyMap<Long, AlbumTimeline>())
+            where(table.crontabId valueIn crontabIds)
+        }
     }
 
     private fun requireXiaomi(accountId: Long) {
@@ -97,6 +125,10 @@ class CloudCleanupService(
                 where(table.album.accountId eq accountId)
                 where(table.id gt lastId)
                 where(table.type ne AssetType.AUDIO)
+                where(notExists(subQuery(AssetCloudDeletion::class) {
+                    where(table.assetId eq parentTable.id)
+                    select(table)
+                }))
                 if (albumId != null) where(table.albumId eq albumId)
                 orderBy(table.id.asc())
                 select(table.fetchBy {

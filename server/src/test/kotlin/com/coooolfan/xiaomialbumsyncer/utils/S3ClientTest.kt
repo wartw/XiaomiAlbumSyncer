@@ -1,7 +1,9 @@
 package com.coooolfan.xiaomialbumsyncer.utils
 
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import java.time.Instant
 
 class S3ClientTest {
 
@@ -35,6 +37,23 @@ class S3ClientTest {
             "The quick brown fox jumps over the lazy dog".toByteArray(Charsets.UTF_8),
         )
         assertEquals("f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8", S3Client.hex(mac))
+    }
+
+    @Test
+    fun signsRequestMatchingAwsS3Example() {
+        // AWS 文档「Signature Calculations: Examples」中的 GET Bucket (List Objects)
+        val client = S3Client("us-east-1", null, "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+        val request = client.signedRequest(
+            "GET",
+            "https://examplebucket.s3.amazonaws.com/?max-keys=2&prefix=J".toHttpUrl(),
+            null,
+            S3Client.EMPTY_PAYLOAD_HASH,
+            Instant.parse("2013-05-24T00:00:00Z"),
+        )
+        assertEquals(
+            "34b48302e7b5fa45bde8084f4b7868a86f0a534bc59db6670ed5711ef69dc6f7",
+            request.header("Authorization")!!.substringAfter("Signature="),
+        )
     }
 
     @Test
