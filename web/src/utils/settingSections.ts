@@ -27,7 +27,10 @@ export const SETTING_SECTION_GROUPS: Array<{ labelKey: string; items: SettingSec
   },
   {
     labelKey: 'nav.groups.data',
-    items: [{ key: 'import', labelKey: 'nav.sections.import', icon: 'pi pi-download' }],
+    items: [
+      { key: 'import', labelKey: 'nav.sections.import', icon: 'pi pi-download' },
+      { key: 'backup', labelKey: 'nav.sections.backup', icon: 'pi pi-cloud-upload' },
+    ],
   },
   {
     labelKey: 'nav.groups.about',

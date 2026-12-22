@@ -1,3 +1,5 @@
+export type {BackupConfig} from './BackupConfig';
+export type {BackupTarget} from './BackupTarget';
 export type {AuthenticatorAssertionResponse} from './AuthenticatorAssertionResponse';
 export type {AuthenticatorAttestationResponse} from './AuthenticatorAttestationResponse';
 export type {AuthenticatorSelection} from './AuthenticatorSelection';
