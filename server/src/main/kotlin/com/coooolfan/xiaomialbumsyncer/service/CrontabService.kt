@@ -4,6 +4,7 @@ import com.coooolfan.xiaomialbumsyncer.config.TaskScheduler
 import com.coooolfan.xiaomialbumsyncer.controller.CrontabController.Companion.CRONTAB_WITH_ALBUMS_FETCHER
 import com.coooolfan.xiaomialbumsyncer.controller.CrontabCurrentStats
 import com.coooolfan.xiaomialbumsyncer.controller.CrontabHistoryGroup
+import com.coooolfan.xiaomialbumsyncer.controller.CrontabRunSummary
 import com.coooolfan.xiaomialbumsyncer.model.*
 import com.coooolfan.xiaomialbumsyncer.model.dto.CrontabCreateInput
 import org.babyfish.jimmer.Page
@@ -295,6 +296,65 @@ class CrontabService(private val sql: KSqlClient) {
             where(table.crontabHistoryId eq historyId)
             select(table.fetch(fetcher))
         }.fetchPage(pageIndex, pageSize)
+    }
+
+    /** 追加一条任务执行日志。 */
+    fun appendRunLog(historyId: Long, level: String, message: String) {
+        sql.saveCommand(CrontabHistoryLog {
+            crontabHistory { id = historyId }
+            createdAt = Instant.now()
+            this.level = level
+            this.message = message.take(4000)
+        }, SaveMode.INSERT_ONLY).execute()
+    }
+
+    /** 读取某次执行的日志（afterId>0 时仅返回其后的新增行，用于增量轮询）。 */
+    fun listRunLogs(historyId: Long, afterId: Long, limit: Int): List<CrontabHistoryLog> {
+        return sql.createQuery(CrontabHistoryLog::class) {
+            where(table.crontabHistoryId eq historyId)
+            if (afterId > 0) where(table.id gt afterId)
+            orderBy(table.id.asc())
+            select(table)
+        }.limit(limit).execute()
+    }
+
+    /** 最近的执行记录汇总（跨所有任务），用于「任务日志」页面列表。 */
+    fun listRunSummaries(pageIndex: Int, pageSize: Int): Page<CrontabRunSummary> {
+        val page = sql.createQuery(CrontabHistory::class) {
+            orderBy(table.startTime.desc())
+            select(
+                table.fetch(newFetcher(CrontabHistory::class).by {
+                    allScalarFields()
+                    crontab { name() }
+                    detailsCount()
+                })
+            )
+        }.fetchPage(pageIndex, pageSize)
+
+        val ids = page.rows.map { it.id }
+        val errorHistoryIds: Set<Long> = if (ids.isEmpty()) emptySet() else sql.createQuery(CrontabHistoryLog::class) {
+            where(table.crontabHistoryId valueIn ids)
+            where(table.level eq "ERROR")
+            groupBy(table.crontabHistoryId)
+            select(table.crontabHistoryId)
+        }.execute().toSet()
+
+        return Page(
+            page.rows.map { h ->
+                CrontabRunSummary(
+                    historyId = h.id,
+                    crontabId = h.crontab.id,
+                    crontabName = h.crontab.name,
+                    startTime = h.startTime,
+                    endTime = h.endTime,
+                    running = h.endTime == null,
+                    hasError = errorHistoryIds.contains(h.id),
+                    detailsCount = h.detailsCount
+                )
+            },
+            page.totalRowCount,
+            page.totalPageCount
+        )
     }
 
     /**

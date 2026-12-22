@@ -105,6 +105,13 @@ tasks.withType<JavaExec> {
 tasks.withType<Test> {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     useJUnitPlatform()
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        events("failed")
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
+    }
 }
 
 tasks.withType<BuildNativeImageTask> {
